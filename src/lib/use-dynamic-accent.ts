@@ -1,6 +1,13 @@
 import { useEffect } from "react";
 // @ts-expect-error no types shipped
-import ColorThief from "colorthief";
+import * as ColorThiefMod from "colorthief";
+
+const ColorThief: new () => {
+  getPalette: (img: HTMLImageElement, count: number) => [number, number, number][];
+  getColor: (img: HTMLImageElement) => [number, number, number];
+} =
+  // colorthief ships both a default and a named export depending on bundler
+  (ColorThiefMod as any).default ?? (ColorThiefMod as any);
 
 /**
  * Extracts the dominant color from an image and writes it to CSS custom
