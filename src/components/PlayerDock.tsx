@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, Volume1 } from "lucide-react";
+import { Pause, Play, SkipBack, SkipForward, Volume1, Volume2, VolumeX } from "lucide-react";
 import { usePlayer } from "@/lib/player-context";
 
 function fmt(t: number) {
@@ -22,7 +22,11 @@ export function PlayerDock() {
     volume,
     setVolume,
     audioRef,
+    onAudioTimeUpdate,
+    onAudioDurationChange,
+    onAudioEnded,
     coverUrl,
+    streamUrl,
   } = usePlayer();
 
   const [localTime, setLocalTime] = useState(currentTime);
@@ -32,20 +36,31 @@ export function PlayerDock() {
     if (!draggingRef.current) setLocalTime(currentTime);
   }, [currentTime]);
 
-  if (!currentSong) return null;
+  // Always render the audio element so the ref stays alive even when no song.
+  const src = currentSong ? streamUrl(currentSong.id) ?? undefined : undefined;
+
+  if (!currentSong) {
+    return (
+      <audio
+        ref={audioRef}
+        src={src}
+        onTimeUpdate={onAudioTimeUpdate}
+        onDurationChange={onAudioDurationChange}
+        onEnded={onAudioEnded}
+      />
+    );
+  }
 
   const cover = coverUrl(currentSong.coverArt ?? currentSong.id, 200);
   const progressPct = duration > 0 ? (localTime / duration) * 100 : 0;
-
   const VolIcon = volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
 
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center px-4 pb-5"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center px-4 pb-5 pt-16"
       style={{
         background:
           "linear-gradient(to top, oklch(0.08 0.01 270 / 0.85), oklch(0.08 0.01 270 / 0))",
-        paddingTop: "60px",
       }}
     >
       <div
@@ -53,7 +68,7 @@ export function PlayerDock() {
         style={{ boxShadow: "var(--shadow-dock)" }}
       >
         {/* Track info */}
-        <div className="flex min-w-0 flex-1 items-center gap-3 sm:w-72 sm:flex-none">
+        <div className="flex w-72 min-w-0 shrink-0 items-center gap-3">
           {cover && (
             <img
               src={cover}
@@ -152,22 +167,11 @@ export function PlayerDock() {
 
         <audio
           ref={audioRef}
-          onTimeUpdate={(e) => {
-            const a = e.currentTarget;
-            if (!draggingRef.current) setLocalTime(a.currentTime);
-          }}
-          onLoadedMetadata={(e) => {
-            const a = e.currentTarget;
-            // Trigger duration update via a custom event chain — usePlayer reads from element
-            // We intentionally don't expose setters; rely on parent's effects.
-            a.dispatchEvent(new Event("durationchange"));
-          }}
-          onDurationChange={(e) => {
-            // Update duration in the global store via a hacky bridge — see PlayerHost below.
-            const a = e.currentTarget;
-            a.dataset.duration = String(a.duration ?? 0);
-            a.dispatchEvent(new CustomEvent("duration:update", { detail: a.duration }));
-          }}
+          src={src}
+          onTimeUpdate={onAudioTimeUpdate}
+          onDurationChange={onAudioDurationChange}
+          onLoadedMetadata={onAudioDurationChange}
+          onEnded={onAudioEnded}
         />
       </div>
     </div>

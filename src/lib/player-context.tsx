@@ -32,6 +32,9 @@ type PlayerCtx = {
   setVolume: (v: number) => void;
 
   audioRef: React.RefObject<HTMLAudioElement | null>;
+  onAudioTimeUpdate: () => void;
+  onAudioDurationChange: () => void;
+  onAudioEnded: () => void;
 
   coverUrl: (id: string | undefined, size?: number) => string | null;
   streamUrl: (id: string) => string | null;
@@ -52,6 +55,14 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [view, setView] = useState<View>("library");
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const songsRef = useRef(songs);
+  const currentSongRef = useRef(currentSong);
+  useEffect(() => {
+    songsRef.current = songs;
+  }, [songs]);
+  useEffect(() => {
+    currentSongRef.current = currentSong;
+  }, [currentSong]);
 
   // Hydrate config from localStorage
   useEffect(() => {
@@ -74,7 +85,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     if (audioRef.current) audioRef.current.volume = volume;
   }, [volume]);
 
-  // Sync play/pause
+  // Sync play/pause + load new src
   useEffect(() => {
     if (!audioRef.current) return;
     if (isPlaying) {
@@ -111,6 +122,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     setCurrentSong(song);
     setIsPlaying(true);
     setCurrentTime(0);
+    setDuration(0);
   };
 
   const togglePlay = () => {
@@ -119,32 +131,51 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   };
 
   const next = () => {
-    if (!currentSong || songs.length === 0) return;
-    const idx = songs.findIndex((s) => s.id === currentSong.id);
-    const nextSong = songs[(idx + 1) % songs.length];
+    const list = songsRef.current;
+    const cs = currentSongRef.current;
+    if (!cs || list.length === 0) return;
+    const idx = list.findIndex((s) => s.id === cs.id);
+    const nextSong = list[(idx + 1) % list.length];
     setCurrentSong(nextSong);
     setIsPlaying(true);
     setCurrentTime(0);
+    setDuration(0);
   };
 
   const prev = () => {
-    if (!currentSong || songs.length === 0) return;
+    const list = songsRef.current;
+    const cs = currentSongRef.current;
+    if (!cs || list.length === 0) return;
     if (audioRef.current && audioRef.current.currentTime > 3) {
       audioRef.current.currentTime = 0;
       return;
     }
-    const idx = songs.findIndex((s) => s.id === currentSong.id);
-    const prevSong = songs[(idx - 1 + songs.length) % songs.length];
+    const idx = list.findIndex((s) => s.id === cs.id);
+    const prevSong = list[(idx - 1 + list.length) % list.length];
     setCurrentSong(prevSong);
     setIsPlaying(true);
     setCurrentTime(0);
+    setDuration(0);
   };
 
   const seek = (sec: number) => {
-    if (audioRef.current) audioRef.current.currentTime = sec;
+    if (audioRef.current) {
+      audioRef.current.currentTime = sec;
+      setCurrentTime(sec);
+    }
   };
 
   const setVolume = (v: number) => setVolumeState(Math.max(0, Math.min(1, v)));
+
+  const onAudioTimeUpdate = () => {
+    if (audioRef.current) setCurrentTime(audioRef.current.currentTime);
+  };
+  const onAudioDurationChange = () => {
+    if (audioRef.current && isFinite(audioRef.current.duration)) {
+      setDuration(audioRef.current.duration);
+    }
+  };
+  const onAudioEnded = () => next();
 
   const value = useMemo<PlayerCtx>(
     () => ({
@@ -170,6 +201,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       seek,
       setVolume,
       audioRef,
+      onAudioTimeUpdate,
+      onAudioDurationChange,
+      onAudioEnded,
       coverUrl,
       streamUrl,
     }),
