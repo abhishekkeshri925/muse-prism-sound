@@ -80,6 +80,28 @@ export function PlayerDock() {
           <div className="min-w-0">
             <div className="truncate text-sm font-semibold">{currentSong.title}</div>
             <div className="truncate text-xs text-muted-foreground">{currentSong.artist}</div>
+            <div className="mt-1 flex flex-wrap items-center gap-1">
+              {currentSong.suffix && (
+                <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-accent">
+                  {currentSong.suffix}
+                </span>
+              )}
+              {currentSong.bitRate && (
+                <span className="rounded bg-foreground/10 px-1.5 py-0.5 text-[9px] font-medium tabular-nums text-muted-foreground">
+                  {currentSong.bitRate} kbps
+                </span>
+              )}
+              {currentSong.sampleRate && (
+                <span className="rounded bg-foreground/10 px-1.5 py-0.5 text-[9px] font-medium tabular-nums text-muted-foreground">
+                  {(currentSong.sampleRate / 1000).toFixed(1)} kHz
+                </span>
+              )}
+              {(currentSong as any).bitDepth && (
+                <span className="rounded bg-foreground/10 px-1.5 py-0.5 text-[9px] font-medium tabular-nums text-muted-foreground">
+                  {(currentSong as any).bitDepth}-bit
+                </span>
+              )}
+            </div>
           </div>
         </div>
 
