@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-// @ts-expect-error no types shipped
+// @ts-ignore - colorthief ships no types
 import * as ColorThiefMod from "colorthief";
 
 const ColorThief: new () => {
