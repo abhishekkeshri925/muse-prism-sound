@@ -20,6 +20,8 @@ const SongSchema = z.object({
   bitRate: z.number().optional(),
   sampleRate: z.number().optional(),
   track: z.number().optional(),
+  bitDepth: z.number().optional(),
+  contentType: z.string().optional(),
 });
 
 const AUTH_SUFFIX = "v=1.16.1&c=lovable-music&f=json";
