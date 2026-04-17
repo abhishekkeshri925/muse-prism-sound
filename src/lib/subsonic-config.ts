@@ -8,28 +8,12 @@ export type SubsonicConfig = {
   password: string;
 };
 
-export const SUBSONIC_STORAGE_KEY = "subsonic-config-v1";
-
-export function loadSubsonicConfig(): SubsonicConfig | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = window.localStorage.getItem(SUBSONIC_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as SubsonicConfig;
-    if (!parsed.baseUrl || !parsed.username || !parsed.password) return null;
-    return parsed;
-  } catch {
-    return null;
-  }
-}
-
-export function saveSubsonicConfig(cfg: SubsonicConfig) {
-  window.localStorage.setItem(SUBSONIC_STORAGE_KEY, JSON.stringify(cfg));
-}
-
-export function clearSubsonicConfig() {
-  window.localStorage.removeItem(SUBSONIC_STORAGE_KEY);
-}
+// Hardcoded server credentials. Edit these values to point at your own server.
+export const SUBSONIC_CONFIG: SubsonicConfig = {
+  baseUrl: "http://localhost:4533/",
+  username: "username",
+  password: "password",
+};
 
 export type Song = {
   id: string;
