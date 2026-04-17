@@ -15,11 +15,9 @@ export function LibraryView() {
     playSong,
     currentSong,
     coverUrl,
-    setView,
   } = usePlayer();
 
   const load = async () => {
-    if (!config) return;
     setLoadingLibrary(true);
     setLibraryError(null);
     try {
@@ -37,34 +35,13 @@ export function LibraryView() {
     }
   };
 
-  // Auto-load once when config exists and library is empty
+  // Auto-load once on mount
   useEffect(() => {
-    if (config && songs.length === 0 && !loadingLibrary && !libraryError) {
+    if (songs.length === 0 && !loadingLibrary && !libraryError) {
       void load();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [config]);
-
-  if (!config) {
-    return (
-      <div className="flex h-full flex-col items-center justify-center px-6 text-center">
-        <div className="mb-4 rounded-full bg-primary/15 p-5">
-          <Music className="h-10 w-10 text-primary" />
-        </div>
-        <h2 className="font-display text-3xl font-bold">Connect your music server</h2>
-        <p className="mt-2 max-w-md text-muted-foreground">
-          Resonance plays music from your Subsonic / Navidrome server. Add your server URL to get
-          started.
-        </p>
-        <button
-          onClick={() => setView("settings")}
-          className="mt-6 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
-        >
-          Go to Settings
-        </button>
-      </div>
-    );
-  }
+  }, []);
 
   return (
     <div className="flex h-full flex-col">

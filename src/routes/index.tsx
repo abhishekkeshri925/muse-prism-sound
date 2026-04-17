@@ -4,7 +4,6 @@ import { useDynamicAccent } from "@/lib/use-dynamic-accent";
 import { Sidebar } from "@/components/Sidebar";
 import { LibraryView } from "@/components/LibraryView";
 import { LyricsView } from "@/components/LyricsView";
-import { SettingsView } from "@/components/SettingsView";
 import { PlayerDock } from "@/components/PlayerDock";
 
 export const Route = createFileRoute("/")({
@@ -42,7 +41,6 @@ function App() {
       <main className="relative flex-1 overflow-hidden">
         {view === "library" && <LibraryView />}
         {view === "lyrics" && <LyricsView />}
-        {view === "settings" && <SettingsView />}
       </main>
       <PlayerDock />
     </div>
