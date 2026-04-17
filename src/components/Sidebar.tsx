@@ -1,4 +1,4 @@
-import { Library, Mic2, Settings, Music2 } from "lucide-react";
+import { Library, Mic2, Music2 } from "lucide-react";
 import { usePlayer } from "@/lib/player-context";
 import { cn } from "@/lib/utils";
 
@@ -8,7 +8,6 @@ export function Sidebar() {
   const items = [
     { id: "library" as const, icon: Library, label: "Library", count: songs.length },
     { id: "lyrics" as const, icon: Mic2, label: "Lyrics" },
-    { id: "settings" as const, icon: Settings, label: "Settings" },
   ];
 
   return (

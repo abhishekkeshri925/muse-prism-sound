@@ -1,12 +1,11 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import type { Song, SubsonicConfig } from "./subsonic-config";
+import { SUBSONIC_CONFIG, type Song, type SubsonicConfig } from "./subsonic-config";
 
-type View = "library" | "lyrics" | "settings";
+type View = "library" | "lyrics";
 
 type PlayerCtx = {
-  config: SubsonicConfig | null;
-  setConfig: (c: SubsonicConfig | null) => void;
+  config: SubsonicConfig;
 
   songs: Song[];
   setSongs: (s: Song[]) => void;
@@ -43,7 +42,7 @@ type PlayerCtx = {
 const Ctx = createContext<PlayerCtx | null>(null);
 
 export function PlayerProvider({ children }: { children: ReactNode }) {
-  const [config, setConfigState] = useState<SubsonicConfig | null>(null);
+  const config = SUBSONIC_CONFIG;
   const [songs, setSongs] = useState<Song[]>([]);
   const [loadingLibrary, setLoadingLibrary] = useState(false);
   const [libraryError, setLibraryError] = useState<string | null>(null);
@@ -64,22 +63,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     currentSongRef.current = currentSong;
   }, [currentSong]);
 
-  // Hydrate config from localStorage
-  useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem("subsonic-config-v1");
-      if (raw) setConfigState(JSON.parse(raw));
-    } catch {
-      /* noop */
-    }
-  }, []);
-
-  const setConfig = (c: SubsonicConfig | null) => {
-    setConfigState(c);
-    if (c) window.localStorage.setItem("subsonic-config-v1", JSON.stringify(c));
-    else window.localStorage.removeItem("subsonic-config-v1");
-  };
-
   // Sync volume to element
   useEffect(() => {
     if (audioRef.current) audioRef.current.volume = volume;
@@ -96,7 +79,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, [isPlaying, currentSong]);
 
   const coverUrl = (id: string | undefined, size = 600): string | null => {
-    if (!id || !config) return null;
+    if (!id) return null;
     const params = new URLSearchParams({
       baseUrl: config.baseUrl,
       username: config.username,
@@ -108,7 +91,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   };
 
   const streamUrl = (id: string): string | null => {
-    if (!config) return null;
     const params = new URLSearchParams({
       baseUrl: config.baseUrl,
       username: config.username,
@@ -180,7 +162,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const value = useMemo<PlayerCtx>(
     () => ({
       config,
-      setConfig,
       songs,
       setSongs,
       loadingLibrary,
