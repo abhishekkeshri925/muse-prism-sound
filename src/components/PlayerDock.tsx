@@ -57,30 +57,30 @@ export function PlayerDock() {
 
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center px-4 pb-5 pt-16"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center px-2 pb-2 pt-12 sm:px-4 sm:pb-5 sm:pt-16"
       style={{
         background:
           "linear-gradient(to top, oklch(0.08 0.01 270 / 0.85), oklch(0.08 0.01 270 / 0))",
       }}
     >
       <div
-        className="pointer-events-auto flex w-full max-w-5xl items-center gap-4 rounded-3xl border border-border bg-surface/90 px-4 py-3 backdrop-blur-2xl"
+        className="pointer-events-auto flex w-full max-w-5xl flex-col gap-2 rounded-2xl border border-border bg-surface/90 px-3 py-2.5 backdrop-blur-2xl sm:flex-row sm:items-center sm:gap-4 sm:rounded-3xl sm:px-4 sm:py-3"
         style={{ boxShadow: "var(--shadow-dock)" }}
       >
         {/* Track info */}
-        <div className="flex w-72 min-w-0 shrink-0 items-center gap-3">
+        <div className="flex min-w-0 shrink-0 items-center gap-3 sm:w-60 md:w-72">
           {cover && (
             <img
               src={cover}
               alt=""
-              className="h-12 w-12 shrink-0 rounded-lg object-cover"
+              className="h-11 w-11 shrink-0 rounded-lg object-cover sm:h-12 sm:w-12"
               style={{ boxShadow: "0 4px 12px oklch(0 0 0 / 0.4)" }}
             />
           )}
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <div className="truncate text-sm font-semibold">{currentSong.title}</div>
             <div className="truncate text-xs text-muted-foreground">{currentSong.artist}</div>
-            <div className="mt-1 flex flex-wrap items-center gap-1">
+            <div className="mt-1 hidden flex-wrap items-center gap-1 sm:flex">
               {currentSong.suffix && (
                 <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-accent">
                   {currentSong.suffix}
@@ -103,11 +103,23 @@ export function PlayerDock() {
               )}
             </div>
           </div>
+          {/* Mobile inline play button */}
+          <button
+            onClick={togglePlay}
+            aria-label={isPlaying ? "Pause" : "Play"}
+            className="ml-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-foreground text-background transition hover:scale-105 sm:hidden"
+          >
+            {isPlaying ? (
+              <Pause className="h-4 w-4 fill-current" />
+            ) : (
+              <Play className="ml-0.5 h-4 w-4 fill-current" />
+            )}
+          </button>
         </div>
 
         {/* Controls + progress */}
         <div className="flex flex-1 flex-col items-center gap-1.5">
-          <div className="flex items-center gap-5">
+          <div className="hidden items-center gap-5 sm:flex">
             <button
               onClick={prev}
               aria-label="Previous"
@@ -135,8 +147,8 @@ export function PlayerDock() {
             </button>
           </div>
 
-          <div className="flex w-full max-w-md items-center gap-2">
-            <span className="w-10 text-right text-[10px] tabular-nums text-muted-foreground">
+          <div className="flex w-full items-center gap-2 sm:max-w-md">
+            <span className="hidden w-10 text-right text-[10px] tabular-nums text-muted-foreground sm:inline">
               {fmt(localTime)}
             </span>
             <input
@@ -160,14 +172,28 @@ export function PlayerDock() {
               className="player-slider flex-1"
               style={{ ["--progress" as string]: `${progressPct}%` }}
             />
-            <span className="w-10 text-[10px] tabular-nums text-muted-foreground">
+            <span className="hidden w-10 text-[10px] tabular-nums text-muted-foreground sm:inline">
               {fmt(duration)}
             </span>
           </div>
+
+          {/* Mobile prev/next row */}
+          <div className="flex w-full items-center justify-between text-[10px] tabular-nums text-muted-foreground sm:hidden">
+            <span>{fmt(localTime)}</span>
+            <div className="flex items-center gap-6">
+              <button onClick={prev} aria-label="Previous">
+                <SkipBack className="h-4 w-4 fill-current text-foreground/80" />
+              </button>
+              <button onClick={next} aria-label="Next">
+                <SkipForward className="h-4 w-4 fill-current text-foreground/80" />
+              </button>
+            </div>
+            <span>{fmt(duration)}</span>
+          </div>
         </div>
 
-        {/* Volume */}
-        <div className="hidden w-44 items-center gap-2 sm:flex">
+        {/* Volume — desktop only */}
+        <div className="hidden w-44 items-center gap-2 md:flex">
           <button
             onClick={() => setVolume(volume === 0 ? 0.6 : 0)}
             className="text-muted-foreground transition hover:text-foreground"
