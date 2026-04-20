@@ -27,7 +27,7 @@ export function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose }: Side
       {/* Mobile backdrop */}
       {mobileOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm md:hidden"
+          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm sm:hidden"
           onClick={onMobileClose}
           aria-hidden
         />
@@ -37,18 +37,18 @@ export function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose }: Side
         className={cn(
           "fixed inset-y-0 left-0 z-50 flex h-full flex-col border-r border-border bg-surface/80 backdrop-blur-xl transition-all duration-300 ease-out",
           // Desktop width
-          "md:static md:translate-x-0",
-          collapsed ? "md:w-[72px]" : "md:w-[240px]",
+          "sm:static sm:translate-x-0",
+          collapsed ? "sm:w-[60px]" : "sm:w-[200px]",
           // Mobile slide
-          "w-[260px]",
-          mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0",
+          "w-[240px]",
+          mobileOpen ? "translate-x-0" : "-translate-x-full sm:translate-x-0",
         )}
       >
         {/* Header / brand */}
         <div
           className={cn(
             "flex items-center gap-3 px-4 pb-2 pt-5",
-            collapsed && "md:justify-center md:px-2",
+            collapsed && "sm:justify-center sm:px-2",
           )}
         >
           <div
@@ -73,7 +73,7 @@ export function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose }: Side
           {/* Mobile close */}
           <button
             onClick={onMobileClose}
-            className="ml-auto rounded-lg p-1.5 text-muted-foreground hover:bg-white/5 hover:text-foreground md:hidden"
+            className="ml-auto rounded-lg p-1.5 text-muted-foreground hover:bg-white/5 hover:text-foreground sm:hidden"
             aria-label="Close menu"
           >
             <X className="h-4 w-4" />
@@ -81,7 +81,7 @@ export function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose }: Side
         </div>
 
         {/* Nav */}
-        <nav className={cn("mt-4 flex flex-col gap-1", collapsed ? "md:px-2" : "px-2")}>
+        <nav className={cn("mt-4 flex flex-col gap-1", collapsed ? "sm:px-2" : "px-2")}>
           {items.map((it) => {
             const Icon = it.icon;
             const active = view === it.id;
@@ -93,14 +93,14 @@ export function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose }: Side
                 className={cn(
                   "group flex items-center rounded-xl text-left text-sm font-medium transition-all",
                   collapsed
-                    ? "md:justify-center md:px-0 md:py-2.5 px-3 py-2.5"
+                    ? "sm:justify-center sm:px-0 sm:py-2.5 px-3 py-2.5"
                     : "justify-between px-3 py-2.5",
                   active
                     ? "bg-primary/15 text-primary"
                     : "text-muted-foreground hover:bg-white/5 hover:text-foreground",
                 )}
               >
-                <span className={cn("flex items-center gap-3", collapsed && "md:gap-0")}>
+                <span className={cn("flex items-center gap-3", collapsed && "sm:gap-0")}>
                   <Icon className="h-[18px] w-[18px] shrink-0" />
                   {!collapsed && <span className="truncate">{it.label}</span>}
                 </span>
@@ -135,7 +135,7 @@ export function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose }: Side
         {/* Desktop collapse toggle */}
         <div
           className={cn(
-            "hidden border-t border-border/60 p-2 md:block",
+            "hidden border-t border-border/60 p-2 sm:block",
             !currentSong && "mt-auto",
           )}
         >

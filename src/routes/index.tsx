@@ -50,7 +50,7 @@ function App() {
 
       <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
         {/* Mobile top bar */}
-        <div className="flex items-center gap-3 border-b border-border/50 bg-surface/40 px-4 py-3 backdrop-blur-xl md:hidden">
+        <div className="flex items-center gap-3 border-b border-border/50 bg-surface/40 px-4 py-3 backdrop-blur-xl sm:hidden">
           <button
             onClick={() => setMobileOpen(true)}
             className="rounded-lg p-1.5 text-foreground hover:bg-white/5"
