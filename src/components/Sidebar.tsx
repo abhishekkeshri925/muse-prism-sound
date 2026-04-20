@@ -37,11 +37,11 @@ export function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose }: Side
         className={cn(
           "fixed inset-y-0 left-0 z-50 flex h-full flex-col border-r border-border bg-surface/80 backdrop-blur-xl transition-all duration-300 ease-out",
           // Desktop width
-          "md:static md:translate-x-0",
-          collapsed ? "md:w-[64px]" : "md:w-[200px]",
+          "sm:static sm:translate-x-0",
+          collapsed ? "sm:w-[60px]" : "sm:w-[200px]",
           // Mobile slide
           "w-[240px]",
-          mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0",
+          mobileOpen ? "translate-x-0" : "-translate-x-full sm:translate-x-0",
         )}
       >
         {/* Header / brand */}
