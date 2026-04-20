@@ -38,9 +38,9 @@ export function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose }: Side
           "fixed inset-y-0 left-0 z-50 flex h-full flex-col border-r border-border bg-surface/80 backdrop-blur-xl transition-all duration-300 ease-out",
           // Desktop width
           "md:static md:translate-x-0",
-          collapsed ? "md:w-[72px]" : "md:w-[240px]",
+          collapsed ? "md:w-[64px]" : "md:w-[200px]",
           // Mobile slide
-          "w-[260px]",
+          "w-[240px]",
           mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0",
         )}
       >
