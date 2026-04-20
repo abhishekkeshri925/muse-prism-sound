@@ -86,23 +86,27 @@ export function LyricsView() {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="px-10 pb-6 pt-10">
-        <div className="text-xs font-semibold uppercase tracking-widest text-primary">Lyrics</div>
-        <h1 className="font-display text-4xl font-bold tracking-tight">{currentSong.title}</h1>
-        <p className="mt-1 text-base text-muted-foreground">{currentSong.artist}</p>
+      <header className="px-4 pb-4 pt-6 sm:px-6 md:px-10 md:pb-6 md:pt-10">
+        <div className="text-[10px] font-semibold uppercase tracking-widest text-primary sm:text-xs">
+          Lyrics
+        </div>
+        <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl md:text-4xl">
+          {currentSong.title}
+        </h1>
+        <p className="mt-1 text-sm text-muted-foreground sm:text-base">{currentSong.artist}</p>
       </header>
 
-      <div className="flex-1 overflow-y-auto scrollbar-thin px-10 pb-32">
+      <div className="flex-1 overflow-y-auto scrollbar-thin px-4 pb-40 sm:px-6 md:px-10 md:pb-32">
         {loading ? (
           <div className="flex h-40 items-center text-muted-foreground">
             <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Searching lyrics…
           </div>
         ) : syncedLines.length > 0 ? (
-          <div className="mx-auto max-w-2xl space-y-4">
+          <div className="mx-auto max-w-2xl space-y-3 sm:space-y-4">
             {syncedLines.map((line, i) => (
               <p
                 key={i}
-                className={`font-display text-2xl leading-snug font-semibold transition-all duration-500 ${
+                className={`font-display text-lg leading-snug font-semibold transition-all duration-500 sm:text-xl md:text-2xl ${
                   i === activeIdx
                     ? "text-primary scale-[1.02]"
                     : i < activeIdx
@@ -115,7 +119,7 @@ export function LyricsView() {
             ))}
           </div>
         ) : plain ? (
-          <pre className="mx-auto max-w-2xl whitespace-pre-wrap font-sans text-lg leading-relaxed text-foreground/80">
+          <pre className="mx-auto max-w-2xl whitespace-pre-wrap font-sans text-base leading-relaxed text-foreground/80 sm:text-lg">
             {plain}
           </pre>
         ) : (

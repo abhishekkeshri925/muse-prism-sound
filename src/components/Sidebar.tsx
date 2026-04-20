@@ -1,8 +1,15 @@
-import { Library, Mic2, Music2 } from "lucide-react";
+import { Library, Mic2, Music2, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { usePlayer } from "@/lib/player-context";
 import { cn } from "@/lib/utils";
 
-export function Sidebar() {
+type SidebarProps = {
+  collapsed: boolean;
+  onToggle: () => void;
+  mobileOpen: boolean;
+  onMobileClose: () => void;
+};
+
+export function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose }: SidebarProps) {
   const { view, setView, songs, currentSong } = usePlayer();
 
   const items = [
@@ -10,69 +17,148 @@ export function Sidebar() {
     { id: "lyrics" as const, icon: Mic2, label: "Lyrics" },
   ];
 
+  const handleNav = (id: "library" | "lyrics") => {
+    setView(id);
+    onMobileClose();
+  };
+
   return (
-    <aside className="flex h-full w-[260px] shrink-0 flex-col border-r border-border bg-surface/60 backdrop-blur-xl">
-      <div className="flex items-center gap-3 px-6 pb-2 pt-7">
+    <>
+      {/* Mobile backdrop */}
+      {mobileOpen && (
         <div
-          className="flex h-10 w-10 items-center justify-center rounded-xl"
-          style={{
-            background:
-              "linear-gradient(135deg, var(--primary), oklch(var(--accent-l) var(--accent-c) calc(var(--accent-h) + 40)))",
-          }}
+          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm md:hidden"
+          onClick={onMobileClose}
+          aria-hidden
+        />
+      )}
+
+      <aside
+        className={cn(
+          "fixed inset-y-0 left-0 z-50 flex h-full flex-col border-r border-border bg-surface/80 backdrop-blur-xl transition-all duration-300 ease-out",
+          // Desktop width
+          "md:static md:translate-x-0",
+          collapsed ? "md:w-[72px]" : "md:w-[240px]",
+          // Mobile slide
+          "w-[260px]",
+          mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0",
+        )}
+      >
+        {/* Header / brand */}
+        <div
+          className={cn(
+            "flex items-center gap-3 px-4 pb-2 pt-5",
+            collapsed && "md:justify-center md:px-2",
+          )}
         >
-          <Music2 className="h-5 w-5 text-primary-foreground" />
-        </div>
-        <div>
-          <div className="font-display text-lg font-bold tracking-tight">Resonance</div>
-          <div className="text-[11px] uppercase tracking-widest text-muted-foreground">
-            Your library
+          <div
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+            style={{
+              background:
+                "linear-gradient(135deg, var(--primary), oklch(var(--accent-l) var(--accent-c) calc(var(--accent-h) + 40)))",
+            }}
+          >
+            <Music2 className="h-5 w-5 text-primary-foreground" />
           </div>
+          {!collapsed && (
+            <div className="min-w-0 flex-1">
+              <div className="truncate font-display text-base font-bold tracking-tight">
+                Resonance
+              </div>
+              <div className="truncate text-[10px] uppercase tracking-widest text-muted-foreground">
+                Your library
+              </div>
+            </div>
+          )}
+          {/* Mobile close */}
+          <button
+            onClick={onMobileClose}
+            className="ml-auto rounded-lg p-1.5 text-muted-foreground hover:bg-white/5 hover:text-foreground md:hidden"
+            aria-label="Close menu"
+          >
+            <X className="h-4 w-4" />
+          </button>
         </div>
-      </div>
 
-      <nav className="mt-6 flex flex-col gap-1 px-3">
-        {items.map((it) => {
-          const Icon = it.icon;
-          const active = view === it.id;
-          return (
-            <button
-              key={it.id}
-              onClick={() => setView(it.id)}
-              className={cn(
-                "group flex items-center justify-between rounded-xl px-4 py-3 text-left text-sm font-medium transition-all",
-                active
-                  ? "bg-primary/15 text-primary"
-                  : "text-muted-foreground hover:bg-white/5 hover:text-foreground",
-              )}
-            >
-              <span className="flex items-center gap-3">
-                <Icon className="h-[18px] w-[18px]" />
-                {it.label}
-              </span>
-              {it.count !== undefined && (
-                <span
-                  className={cn(
-                    "text-xs tabular-nums",
-                    active ? "text-primary/80" : "text-muted-foreground/60",
-                  )}
-                >
-                  {it.count}
+        {/* Nav */}
+        <nav className={cn("mt-4 flex flex-col gap-1", collapsed ? "md:px-2" : "px-2")}>
+          {items.map((it) => {
+            const Icon = it.icon;
+            const active = view === it.id;
+            return (
+              <button
+                key={it.id}
+                onClick={() => handleNav(it.id)}
+                title={collapsed ? it.label : undefined}
+                className={cn(
+                  "group flex items-center rounded-xl text-left text-sm font-medium transition-all",
+                  collapsed
+                    ? "md:justify-center md:px-0 md:py-2.5 px-3 py-2.5"
+                    : "justify-between px-3 py-2.5",
+                  active
+                    ? "bg-primary/15 text-primary"
+                    : "text-muted-foreground hover:bg-white/5 hover:text-foreground",
+                )}
+              >
+                <span className={cn("flex items-center gap-3", collapsed && "md:gap-0")}>
+                  <Icon className="h-[18px] w-[18px] shrink-0" />
+                  {!collapsed && <span className="truncate">{it.label}</span>}
                 </span>
-              )}
-            </button>
-          );
-        })}
-      </nav>
+                {!collapsed && it.count !== undefined && (
+                  <span
+                    className={cn(
+                      "text-xs tabular-nums",
+                      active ? "text-primary/80" : "text-muted-foreground/60",
+                    )}
+                  >
+                    {it.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
 
-      <div className="mt-auto p-4">
-        {currentSong && (
-          <div className="rounded-2xl bg-surface-elevated/70 p-3 text-xs text-muted-foreground">
-            <div className="mb-1 text-[10px] uppercase tracking-widest opacity-60">Now playing</div>
-            <div className="truncate font-semibold text-foreground">{currentSong.title}</div>
-            <div className="truncate">{currentSong.artist}</div>
+        {/* Now-playing card */}
+        {!collapsed && currentSong && (
+          <div className="mt-auto p-3">
+            <div className="rounded-2xl bg-surface-elevated/70 p-3 text-xs text-muted-foreground">
+              <div className="mb-1 text-[10px] uppercase tracking-widest opacity-60">
+                Now playing
+              </div>
+              <div className="truncate font-semibold text-foreground">{currentSong.title}</div>
+              <div className="truncate">{currentSong.artist}</div>
+            </div>
           </div>
         )}
-      </div>
-    </aside>
+
+        {/* Desktop collapse toggle */}
+        <div
+          className={cn(
+            "hidden border-t border-border/60 p-2 md:block",
+            !currentSong && "mt-auto",
+          )}
+        >
+          <button
+            onClick={onToggle}
+            className={cn(
+              "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-white/5 hover:text-foreground",
+              collapsed && "justify-center px-0",
+            )}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            {collapsed ? (
+              <PanelLeftOpen className="h-4 w-4" />
+            ) : (
+              <>
+                <PanelLeftClose className="h-4 w-4" />
+                <span>Collapse</span>
+              </>
+            )}
+          </button>
+        </div>
+      </aside>
+    </>
   );
 }
