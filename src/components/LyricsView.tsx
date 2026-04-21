@@ -155,9 +155,30 @@ export function LyricsView() {
             {plain}
           </pre>
         ) : (
-          <div className="rounded-2xl border border-border bg-surface/60 p-8 text-center text-muted-foreground">
-            {error ?? "No lyrics found for this track."}
-            <div className="mt-1 text-xs opacity-70">Powered by lrclib.net</div>
+          <div className="mx-auto max-w-2xl rounded-2xl border border-border bg-surface/60 p-6 text-center text-muted-foreground sm:p-8">
+            <div className="font-display text-lg font-semibold text-foreground">
+              {error ?? "No lyrics found for this track."}
+            </div>
+            <p className="mt-2 text-sm leading-relaxed">
+              Lyrics come from the community-run{" "}
+              <a
+                href={`https://lrclib.net/search/${encodeURIComponent(
+                  `${currentSong.title} ${currentSong.artist ?? ""}`.trim(),
+                )}`}
+                target="_blank"
+                rel="noreferrer"
+                className="text-primary underline-offset-2 hover:underline"
+              >
+                lrclib.net
+              </a>{" "}
+              database. They may be missing if the track is niche, brand new, or if your
+              file's title/artist tags differ from what's indexed (e.g. <em>"feat."</em>,
+              remaster, or remix suffixes).
+            </p>
+            <p className="mt-3 text-xs opacity-70">
+              Tip: cleaning up the track's metadata tags or contributing the lyrics on
+              lrclib.net usually fixes it.
+            </p>
           </div>
         )}
       </div>
