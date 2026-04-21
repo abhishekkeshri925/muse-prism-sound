@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, Mic2 } from "lucide-react";
 import { usePlayer } from "@/lib/player-context";
 import { fetchLyrics } from "@/lib/music.functions";
@@ -24,6 +24,8 @@ export function LyricsView() {
   const [error, setError] = useState<string | null>(null);
   const [plain, setPlain] = useState<string | null>(null);
   const [synced, setSynced] = useState<string | null>(null);
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const lineRefs = useRef<Array<HTMLParagraphElement | null>>([]);
 
   useEffect(() => {
     if (!currentSong) {
@@ -74,6 +76,19 @@ export function LyricsView() {
     return i;
   }, [syncedLines, currentTime]);
 
+  // Auto-scroll active line into view (Apple Music style: keep active line near upper-third)
+  useEffect(() => {
+    if (activeIdx < 0) return;
+    const container = scrollContainerRef.current;
+    const el = lineRefs.current[activeIdx];
+    if (!container || !el) return;
+    const cRect = container.getBoundingClientRect();
+    const eRect = el.getBoundingClientRect();
+    const offsetWithin = eRect.top - cRect.top + container.scrollTop;
+    const target = offsetWithin - container.clientHeight * 0.35;
+    container.scrollTo({ top: target, behavior: "smooth" });
+  }, [activeIdx]);
+
   if (!currentSong) {
     return (
       <div className="flex h-full flex-col items-center justify-center text-center text-muted-foreground">
@@ -96,27 +111,44 @@ export function LyricsView() {
         <p className="mt-1 text-sm text-muted-foreground sm:text-base">{currentSong.artist}</p>
       </header>
 
-      <div className="flex-1 overflow-y-auto scrollbar-thin px-4 pb-40 sm:px-6 md:px-10 md:pb-32">
+      <div
+        ref={scrollContainerRef}
+        className="flex-1 overflow-y-auto scrollbar-thin px-4 pb-40 sm:px-6 md:px-10 md:pb-32 scroll-smooth"
+      >
         {loading ? (
           <div className="flex h-40 items-center text-muted-foreground">
             <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Searching lyrics…
           </div>
         ) : syncedLines.length > 0 ? (
-          <div className="mx-auto max-w-2xl space-y-3 sm:space-y-4">
-            {syncedLines.map((line, i) => (
-              <p
-                key={i}
-                className={`font-display text-lg leading-snug font-semibold transition-all duration-500 sm:text-xl md:text-2xl ${
-                  i === activeIdx
-                    ? "text-primary scale-[1.02]"
-                    : i < activeIdx
-                      ? "text-foreground/30"
-                      : "text-foreground/60"
-                }`}
-              >
-                {line.text || "♪"}
-              </p>
-            ))}
+          <div className="mx-auto max-w-2xl space-y-4 sm:space-y-5">
+            {syncedLines.map((line, i) => {
+              const isActive = i === activeIdx;
+              const isPast = i < activeIdx;
+              const distance = Math.abs(i - activeIdx);
+              const blur = isActive || activeIdx < 0 ? 0 : Math.min(distance * 0.6, 3);
+              return (
+                <p
+                  key={i}
+                  ref={(el) => {
+                    lineRefs.current[i] = el;
+                  }}
+                  style={{
+                    filter: blur ? `blur(${blur}px)` : undefined,
+                    transform: isActive ? "scale(1.04)" : "scale(1)",
+                    transformOrigin: "left center",
+                  }}
+                  className={`font-display text-xl leading-snug font-bold transition-all duration-700 ease-out sm:text-2xl md:text-3xl ${
+                    isActive
+                      ? "text-primary"
+                      : isPast
+                        ? "text-foreground/25"
+                        : "text-foreground/55"
+                  }`}
+                >
+                  {line.text || "♪"}
+                </p>
+              );
+            })}
           </div>
         ) : plain ? (
           <pre className="mx-auto max-w-2xl whitespace-pre-wrap font-sans text-base leading-relaxed text-foreground/80 sm:text-lg">
