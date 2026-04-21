@@ -105,7 +105,67 @@ export const buildStreamUrl = createServerFn({ method: "POST" })
     };
   });
 
-/** Fetch lyrics from lrclib.net (free, no key). Returns plain + synced if available. */
+/** Strip noisy fragments from titles/artists so lrclib search has a better chance. */
+function cleanTitle(title: string): string {
+  return title
+    .replace(/\s*[\(\[][^\)\]]*(?:feat\.?|ft\.?|featuring|with)\s[^\)\]]*[\)\]]/gi, "")
+    .replace(/\s*[\(\[][^\)\]]*(?:remaster(?:ed)?|remix|version|edit|mix|mono|stereo|live|acoustic|deluxe|bonus|explicit|clean|radio|extended|original|instrumental)[^\)\]]*[\)\]]/gi, "")
+    .replace(/\s*-\s*(?:remaster(?:ed)?|remix|version|edit|mix|mono|stereo|live|acoustic|deluxe|bonus|explicit|clean|radio|extended|original|instrumental)\b.*$/gi, "")
+    .replace(/\s*-\s*\d{4}\s*(?:remaster(?:ed)?|version|mix)?\s*$/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function cleanArtist(artist: string): string {
+  return artist
+    .replace(/\s*[\(\[][^\)\]]*[\)\]]/g, "")
+    .replace(/\s+(?:feat\.?|ft\.?|featuring|with|&|,|x|vs\.?)\s+.*$/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+type LrcResult = { plain: string | null; synced: string | null };
+
+function pickFromGet(j: any): LrcResult | null {
+  if (!j || typeof j !== "object") return null;
+  const plain = (j.plainLyrics as string | null) ?? null;
+  const synced = (j.syncedLyrics as string | null) ?? null;
+  if (!plain && !synced) return null;
+  return { plain, synced };
+}
+
+function pickFromSearch(arr: any[]): LrcResult | null {
+  if (!Array.isArray(arr) || !arr.length) return null;
+  // Prefer the first entry that has synced lyrics; otherwise first with any lyrics.
+  const withSynced = arr.find((x) => x?.syncedLyrics);
+  const withAny = arr.find((x) => x?.syncedLyrics || x?.plainLyrics);
+  const pick = withSynced ?? withAny;
+  if (!pick) return null;
+  return {
+    plain: (pick.plainLyrics as string | null) ?? null,
+    synced: (pick.syncedLyrics as string | null) ?? null,
+  };
+}
+
+async function lrcGet(params: URLSearchParams): Promise<LrcResult | null> {
+  const res = await fetch(`https://lrclib.net/api/get?${params.toString()}`, {
+    headers: { "User-Agent": "LovableMusic/1.0 (https://lovable.dev)" },
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!res.ok) return null;
+  return pickFromGet(await res.json());
+}
+
+async function lrcSearch(params: URLSearchParams): Promise<LrcResult | null> {
+  const res = await fetch(`https://lrclib.net/api/search?${params.toString()}`, {
+    headers: { "User-Agent": "LovableMusic/1.0 (https://lovable.dev)" },
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!res.ok) return null;
+  return pickFromSearch((await res.json()) as any[]);
+}
+
+/** Fetch lyrics from lrclib.net with multi-stage fallbacks for tricky metadata. */
 export const fetchLyrics = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) =>
     z
@@ -118,46 +178,60 @@ export const fetchLyrics = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data }) => {
-    const params = new URLSearchParams();
-    params.set("track_name", data.title);
-    if (data.artist) params.set("artist_name", data.artist);
-    if (data.album) params.set("album_name", data.album);
-    if (data.duration) params.set("duration", String(Math.round(data.duration)));
+    const cleanedTitle = cleanTitle(data.title) || data.title;
+    const cleanedArtist = data.artist ? cleanArtist(data.artist) || data.artist : undefined;
 
     try {
-      // Try exact match first
-      const exactRes = await fetch(`https://lrclib.net/api/get?${params.toString()}`, {
-        headers: { "User-Agent": "LovableMusic/1.0 (https://lovable.dev)" },
-        signal: AbortSignal.timeout(10000),
-      });
-
-      if (exactRes.ok) {
-        const j = (await exactRes.json()) as any;
-        return {
-          plain: (j.plainLyrics as string | null) ?? null,
-          synced: (j.syncedLyrics as string | null) ?? null,
-          error: null,
-        };
+      // 1) Exact match with original metadata + duration.
+      {
+        const p = new URLSearchParams();
+        p.set("track_name", data.title);
+        if (data.artist) p.set("artist_name", data.artist);
+        if (data.album) p.set("album_name", data.album);
+        if (data.duration) p.set("duration", String(Math.round(data.duration)));
+        const r = await lrcGet(p);
+        if (r) return { ...r, error: null };
       }
 
-      // Fall back to search
-      const searchParams = new URLSearchParams();
-      searchParams.set("track_name", data.title);
-      if (data.artist) searchParams.set("artist_name", data.artist);
-      const searchRes = await fetch(`https://lrclib.net/api/search?${searchParams.toString()}`, {
-        headers: { "User-Agent": "LovableMusic/1.0 (https://lovable.dev)" },
-        signal: AbortSignal.timeout(10000),
-      });
-      if (!searchRes.ok) {
-        return { plain: null, synced: null, error: "Lyrics not found" };
+      // 2) Exact match with cleaned title/artist (still with duration if available).
+      if (cleanedTitle !== data.title || cleanedArtist !== data.artist) {
+        const p = new URLSearchParams();
+        p.set("track_name", cleanedTitle);
+        if (cleanedArtist) p.set("artist_name", cleanedArtist);
+        if (data.duration) p.set("duration", String(Math.round(data.duration)));
+        const r = await lrcGet(p);
+        if (r) return { ...r, error: null };
       }
-      const arr = (await searchRes.json()) as any[];
-      const first = arr?.[0];
-      if (!first) return { plain: null, synced: null, error: "Lyrics not found" };
+
+      // 3) Search with title + artist (no duration constraint).
+      {
+        const p = new URLSearchParams();
+        p.set("track_name", cleanedTitle);
+        if (cleanedArtist) p.set("artist_name", cleanedArtist);
+        const r = await lrcSearch(p);
+        if (r) return { ...r, error: null };
+      }
+
+        // 4) Loose search: combined "title artist" query (lrclib's `q` param).
+      {
+        const p = new URLSearchParams();
+        p.set("q", `${cleanedTitle} ${cleanedArtist ?? ""}`.trim());
+        const r = await lrcSearch(p);
+        if (r) return { ...r, error: null };
+      }
+
+      // 5) Last resort: title only.
+      {
+        const p = new URLSearchParams();
+        p.set("track_name", cleanedTitle);
+        const r = await lrcSearch(p);
+        if (r) return { ...r, error: null };
+      }
+
       return {
-        plain: (first.plainLyrics as string | null) ?? null,
-        synced: (first.syncedLyrics as string | null) ?? null,
-        error: null,
+        plain: null,
+        synced: null,
+        error: "No lyrics found for this track on lrclib.net.",
       };
     } catch (err) {
       console.error("Lyrics fetch failed:", err);
