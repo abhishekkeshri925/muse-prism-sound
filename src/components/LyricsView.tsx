@@ -24,6 +24,7 @@ export function LyricsView() {
   const [error, setError] = useState<string | null>(null);
   const [plain, setPlain] = useState<string | null>(null);
   const [synced, setSynced] = useState<string | null>(null);
+  const [source, setSource] = useState<"lrclib" | "netease" | "lyrics.ovh" | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const lineRefs = useRef<Array<HTMLParagraphElement | null>>([]);
 
@@ -32,6 +33,7 @@ export function LyricsView() {
       setPlain(null);
       setSynced(null);
       setError(null);
+      setSource(null);
       return;
     }
     let cancelled = false;
@@ -39,6 +41,7 @@ export function LyricsView() {
     setError(null);
     setPlain(null);
     setSynced(null);
+    setSource(null);
     fetchLyrics({
       data: {
         title: currentSong.title,
@@ -52,6 +55,7 @@ export function LyricsView() {
         if (res.error) setError(res.error);
         setPlain(res.plain);
         setSynced(res.synced);
+        setSource((res as { source?: "lrclib" | "netease" | "lyrics.ovh" | null }).source ?? null);
       })
       .catch((e) => {
         if (cancelled) return;
@@ -109,6 +113,12 @@ export function LyricsView() {
           {currentSong.title}
         </h1>
         <p className="mt-1 text-sm text-muted-foreground sm:text-base">{currentSong.artist}</p>
+        {source && (plain || synced) && (
+          <div className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-border bg-surface/60 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground sm:text-[11px]">
+            <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+            via {source === "lrclib" ? "lrclib.net" : source === "netease" ? "NetEase" : "Lyrics.ovh"}
+          </div>
+        )}
       </header>
 
       <div
@@ -160,7 +170,10 @@ export function LyricsView() {
               {error ?? "No lyrics found for this track."}
             </div>
             <p className="mt-2 text-sm leading-relaxed">
-              Lyrics come from the community-run{" "}
+              We searched <span className="text-foreground/80">lrclib.net</span>,{" "}
+              <span className="text-foreground/80">NetEase</span>, and{" "}
+              <span className="text-foreground/80">Lyrics.ovh</span> but couldn't find a match.
+              You can contribute or verify on{" "}
               <a
                 href={`https://lrclib.net/search/${encodeURIComponent(
                   `${currentSong.title} ${currentSong.artist ?? ""}`.trim(),
@@ -170,9 +183,9 @@ export function LyricsView() {
                 className="text-primary underline-offset-2 hover:underline"
               >
                 lrclib.net
-              </a>{" "}
-              database. They may be missing if the track is niche, brand new, or if your
-              file's title/artist tags differ from what's indexed (e.g. <em>"feat."</em>,
+              </a>
+              . Tracks may be missing if they're niche, brand new, or if your file's
+              title/artist tags differ from what's indexed (e.g. <em>"feat."</em>,
               remaster, or remix suffixes).
             </p>
             <p className="mt-3 text-xs opacity-70">

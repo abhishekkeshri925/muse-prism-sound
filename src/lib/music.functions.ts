@@ -165,6 +165,194 @@ async function lrcSearch(params: URLSearchParams): Promise<LrcResult | null> {
   return pickFromSearch((await res.json()) as any[]);
 }
 
+type LyricsSource = "lrclib" | "netease" | "lyrics.ovh";
+type SourcedResult = LrcResult & { source: LyricsSource };
+
+/** lrclib chain (the original 5-stage logic, isolated into a helper). */
+async function tryLrclib(input: {
+  title: string;
+  artist?: string;
+  album?: string;
+  duration?: number;
+}): Promise<LrcResult | null> {
+  const cleanedTitle = cleanTitle(input.title) || input.title;
+  const cleanedArtist = input.artist ? cleanArtist(input.artist) || input.artist : undefined;
+  try {
+    {
+      const p = new URLSearchParams();
+      p.set("track_name", input.title);
+      if (input.artist) p.set("artist_name", input.artist);
+      if (input.album) p.set("album_name", input.album);
+      if (input.duration) p.set("duration", String(Math.round(input.duration)));
+      const r = await lrcGet(p);
+      if (r) return r;
+    }
+    if (cleanedTitle !== input.title || cleanedArtist !== input.artist) {
+      const p = new URLSearchParams();
+      p.set("track_name", cleanedTitle);
+      if (cleanedArtist) p.set("artist_name", cleanedArtist);
+      if (input.duration) p.set("duration", String(Math.round(input.duration)));
+      const r = await lrcGet(p);
+      if (r) return r;
+    }
+    {
+      const p = new URLSearchParams();
+      p.set("track_name", cleanedTitle);
+      if (cleanedArtist) p.set("artist_name", cleanedArtist);
+      const r = await lrcSearch(p);
+      if (r) return r;
+    }
+    {
+      const p = new URLSearchParams();
+      p.set("q", `${cleanedTitle} ${cleanedArtist ?? ""}`.trim());
+      const r = await lrcSearch(p);
+      if (r) return r;
+    }
+    {
+      const p = new URLSearchParams();
+      p.set("track_name", cleanedTitle);
+      const r = await lrcSearch(p);
+      if (r) return r;
+    }
+  } catch (err) {
+    console.error("lrclib lookup failed:", err);
+  }
+  return null;
+}
+
+function norm(s: string) {
+  return s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
+/** NetEase Cloud Music: public search + lyric endpoints, no key. */
+async function tryNetease(input: {
+  title: string;
+  artist?: string;
+}): Promise<LrcResult | null> {
+  const cleanedTitle = cleanTitle(input.title) || input.title;
+  const cleanedArtist = input.artist ? cleanArtist(input.artist) || input.artist : undefined;
+  const query = `${cleanedTitle} ${cleanedArtist ?? ""}`.trim();
+  if (!query) return null;
+  try {
+    const searchUrl = `https://music.163.com/api/search/get?s=${encodeURIComponent(
+      query,
+    )}&type=1&limit=5&offset=0`;
+    const sRes = await fetch(searchUrl, {
+      headers: {
+        "User-Agent":
+          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+        Referer: "https://music.163.com/",
+      },
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!sRes.ok) return null;
+    const sJson = (await sRes.json()) as any;
+    const songs: any[] = sJson?.result?.songs ?? [];
+    if (!songs.length) return null;
+
+    const targetArtist = cleanedArtist ? norm(cleanedArtist) : "";
+    const targetTitle = norm(cleanedTitle);
+    const ranked = songs
+      .map((s) => {
+        const songName = norm(s?.name ?? "");
+        const artistNames: string[] = (s?.artists ?? []).map((a: any) => norm(a?.name ?? ""));
+        let score = 0;
+        if (songName === targetTitle) score += 3;
+        else if (songName.includes(targetTitle) || targetTitle.includes(songName)) score += 1;
+        if (targetArtist) {
+          if (artistNames.some((a) => a === targetArtist)) score += 3;
+          else if (artistNames.some((a) => a.includes(targetArtist) || targetArtist.includes(a)))
+            score += 1;
+        }
+        return { id: s?.id, score };
+      })
+      .filter((x) => x.id)
+      .sort((a, b) => b.score - a.score);
+
+    const pick = ranked[0];
+    if (!pick) return null;
+
+    const lyricUrl = `https://music.163.com/api/song/lyric?id=${encodeURIComponent(
+      String(pick.id),
+    )}&lv=1&kv=1&tv=-1`;
+    const lRes = await fetch(lyricUrl, {
+      headers: {
+        "User-Agent":
+          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+        Referer: "https://music.163.com/",
+      },
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!lRes.ok) return null;
+    const lJson = (await lRes.json()) as any;
+    const synced: string | null = (lJson?.lrc?.lyric as string | null) ?? null;
+    // NetEase doesn't ship plain text; derive plain text by stripping LRC timestamps.
+    let plain: string | null = null;
+    if (synced) {
+      const stripped = synced
+        .split("\n")
+        .map((l) => l.replace(/\[[^\]]+\]/g, "").trim())
+        .filter(Boolean)
+        .join("\n");
+      plain = stripped || null;
+    }
+    if (!synced && !plain) return null;
+    // Skip placeholder responses (NetEase returns "纯音乐，请欣赏" for instrumentals)
+    if (synced && /纯音乐/.test(synced)) return null;
+    return { plain, synced };
+  } catch (err) {
+    console.error("NetEase lookup failed:", err);
+    return null;
+  }
+}
+
+/** Lyrics.ovh: plain-text only fallback. */
+async function tryLyricsOvh(input: {
+  title: string;
+  artist?: string;
+}): Promise<LrcResult | null> {
+  if (!input.artist) return null;
+  const cleanedTitle = cleanTitle(input.title) || input.title;
+  const cleanedArtist = cleanArtist(input.artist) || input.artist;
+  try {
+    const url = `https://api.lyrics.ovh/v1/${encodeURIComponent(
+      cleanedArtist,
+    )}/${encodeURIComponent(cleanedTitle)}`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
+    if (!res.ok) return null;
+    const j = (await res.json()) as any;
+    const lyrics = (j?.lyrics as string | null) ?? null;
+    if (!lyrics || !lyrics.trim()) return null;
+    return { plain: lyrics.trim(), synced: null };
+  } catch (err) {
+    console.error("Lyrics.ovh lookup failed:", err);
+    return null;
+  }
+}
+
+/** Run the chain: synced wins immediately; otherwise return best plain candidate. */
+async function runLyricsChain(input: {
+  title: string;
+  artist?: string;
+  album?: string;
+  duration?: number;
+}): Promise<SourcedResult | null> {
+  let bestPlain: SourcedResult | null = null;
+
+  const lr = await tryLrclib(input);
+  if (lr?.synced) return { ...lr, source: "lrclib" };
+  if (lr?.plain && !bestPlain) bestPlain = { ...lr, source: "lrclib" };
+
+  const ne = await tryNetease(input);
+  if (ne?.synced) return { ...ne, source: "netease" };
+  if (ne?.plain && !bestPlain) bestPlain = { ...ne, source: "netease" };
+
+  const lo = await tryLyricsOvh(input);
+  if (lo?.plain && !bestPlain) bestPlain = { ...lo, source: "lyrics.ovh" };
+
+  return bestPlain;
+}
+
 /** Fetch lyrics from lrclib.net with multi-stage fallbacks for tricky metadata. */
 export const fetchLyrics = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) =>
@@ -178,63 +366,29 @@ export const fetchLyrics = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data }) => {
-    const cleanedTitle = cleanTitle(data.title) || data.title;
-    const cleanedArtist = data.artist ? cleanArtist(data.artist) || data.artist : undefined;
-
     try {
-      // 1) Exact match with original metadata + duration.
-      {
-        const p = new URLSearchParams();
-        p.set("track_name", data.title);
-        if (data.artist) p.set("artist_name", data.artist);
-        if (data.album) p.set("album_name", data.album);
-        if (data.duration) p.set("duration", String(Math.round(data.duration)));
-        const r = await lrcGet(p);
-        if (r) return { ...r, error: null };
+      const result = await runLyricsChain(data);
+      if (result) {
+        return {
+          plain: result.plain,
+          synced: result.synced,
+          source: result.source as LyricsSource | null,
+          error: null,
+        };
       }
-
-      // 2) Exact match with cleaned title/artist (still with duration if available).
-      if (cleanedTitle !== data.title || cleanedArtist !== data.artist) {
-        const p = new URLSearchParams();
-        p.set("track_name", cleanedTitle);
-        if (cleanedArtist) p.set("artist_name", cleanedArtist);
-        if (data.duration) p.set("duration", String(Math.round(data.duration)));
-        const r = await lrcGet(p);
-        if (r) return { ...r, error: null };
-      }
-
-      // 3) Search with title + artist (no duration constraint).
-      {
-        const p = new URLSearchParams();
-        p.set("track_name", cleanedTitle);
-        if (cleanedArtist) p.set("artist_name", cleanedArtist);
-        const r = await lrcSearch(p);
-        if (r) return { ...r, error: null };
-      }
-
-        // 4) Loose search: combined "title artist" query (lrclib's `q` param).
-      {
-        const p = new URLSearchParams();
-        p.set("q", `${cleanedTitle} ${cleanedArtist ?? ""}`.trim());
-        const r = await lrcSearch(p);
-        if (r) return { ...r, error: null };
-      }
-
-      // 5) Last resort: title only.
-      {
-        const p = new URLSearchParams();
-        p.set("track_name", cleanedTitle);
-        const r = await lrcSearch(p);
-        if (r) return { ...r, error: null };
-      }
-
       return {
         plain: null,
         synced: null,
-        error: "No lyrics found for this track on lrclib.net.",
+        source: null as LyricsSource | null,
+        error: "No lyrics found across lrclib, NetEase, or Lyrics.ovh.",
       };
     } catch (err) {
       console.error("Lyrics fetch failed:", err);
-      return { plain: null, synced: null, error: "Lyrics service unavailable" };
+      return {
+        plain: null,
+        synced: null,
+        source: null as LyricsSource | null,
+        error: "Lyrics service unavailable",
+      };
     }
   });
