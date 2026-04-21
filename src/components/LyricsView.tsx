@@ -24,6 +24,7 @@ export function LyricsView() {
   const [error, setError] = useState<string | null>(null);
   const [plain, setPlain] = useState<string | null>(null);
   const [synced, setSynced] = useState<string | null>(null);
+  const [source, setSource] = useState<"lrclib" | "netease" | "lyrics.ovh" | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const lineRefs = useRef<Array<HTMLParagraphElement | null>>([]);
 
@@ -32,6 +33,7 @@ export function LyricsView() {
       setPlain(null);
       setSynced(null);
       setError(null);
+      setSource(null);
       return;
     }
     let cancelled = false;
@@ -39,6 +41,7 @@ export function LyricsView() {
     setError(null);
     setPlain(null);
     setSynced(null);
+    setSource(null);
     fetchLyrics({
       data: {
         title: currentSong.title,
@@ -52,6 +55,7 @@ export function LyricsView() {
         if (res.error) setError(res.error);
         setPlain(res.plain);
         setSynced(res.synced);
+        setSource((res as { source?: "lrclib" | "netease" | "lyrics.ovh" | null }).source ?? null);
       })
       .catch((e) => {
         if (cancelled) return;
