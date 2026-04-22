@@ -1,97 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, Mic2 } from "lucide-react";
 import { usePlayer } from "@/lib/player-context";
-import { fetchLyrics } from "@/lib/music.functions";
-
-type SyncedLine = { time: number; text: string };
-
-function parseSynced(synced: string): SyncedLine[] {
-  const lines: SyncedLine[] = [];
-  for (const raw of synced.split("\n")) {
-    const m = raw.match(/^\[(\d+):(\d+(?:\.\d+)?)\](.*)$/);
-    if (!m) continue;
-    const min = parseInt(m[1], 10);
-    const sec = parseFloat(m[2]);
-    const text = m[3].trim();
-    lines.push({ time: min * 60 + sec, text });
-  }
-  return lines.sort((a, b) => a.time - b.time);
-}
+import { useLyrics, useLyricAutoScroll } from "@/hooks/use-lyrics";
 
 export function LyricsView() {
   const { currentSong, currentTime } = usePlayer();
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [plain, setPlain] = useState<string | null>(null);
-  const [synced, setSynced] = useState<string | null>(null);
-  const [source, setSource] = useState<"lrclib" | "netease" | "lyrics.ovh" | null>(null);
-  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
-  const lineRefs = useRef<Array<HTMLParagraphElement | null>>([]);
-
-  useEffect(() => {
-    if (!currentSong) {
-      setPlain(null);
-      setSynced(null);
-      setError(null);
-      setSource(null);
-      return;
-    }
-    let cancelled = false;
-    setLoading(true);
-    setError(null);
-    setPlain(null);
-    setSynced(null);
-    setSource(null);
-    fetchLyrics({
-      data: {
-        title: currentSong.title,
-        artist: currentSong.artist,
-        album: currentSong.album,
-        duration: currentSong.duration,
-      },
-    })
-      .then((res) => {
-        if (cancelled) return;
-        if (res.error) setError(res.error);
-        setPlain(res.plain);
-        setSynced(res.synced);
-        setSource((res as { source?: "lrclib" | "netease" | "lyrics.ovh" | null }).source ?? null);
-      })
-      .catch((e) => {
-        if (cancelled) return;
-        setError(e instanceof Error ? e.message : "Failed to fetch lyrics");
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [currentSong?.id]);
-
-  const syncedLines = useMemo(() => (synced ? parseSynced(synced) : []), [synced]);
-  const activeIdx = useMemo(() => {
-    if (!syncedLines.length) return -1;
-    let i = -1;
-    for (let k = 0; k < syncedLines.length; k++) {
-      if (syncedLines[k].time <= currentTime) i = k;
-      else break;
-    }
-    return i;
-  }, [syncedLines, currentTime]);
-
-  // Auto-scroll active line into view (Apple Music style: keep active line near upper-third)
-  useEffect(() => {
-    if (activeIdx < 0) return;
-    const container = scrollContainerRef.current;
-    const el = lineRefs.current[activeIdx];
-    if (!container || !el) return;
-    const cRect = container.getBoundingClientRect();
-    const eRect = el.getBoundingClientRect();
-    const offsetWithin = eRect.top - cRect.top + container.scrollTop;
-    const target = offsetWithin - container.clientHeight * 0.35;
-    container.scrollTo({ top: target, behavior: "smooth" });
-  }, [activeIdx]);
+  const { loading, error, plain, source, syncedLines, activeIdx } = useLyrics(
+    currentSong,
+    currentTime,
+  );
+  const { scrollContainerRef, lineRefs } = useLyricAutoScroll(activeIdx);
 
   if (!currentSong) {
     return (
@@ -113,7 +30,7 @@ export function LyricsView() {
           {currentSong.title}
         </h1>
         <p className="mt-1 text-sm text-muted-foreground sm:text-base">{currentSong.artist}</p>
-        {source && (plain || synced) && (
+        {source && (plain || syncedLines.length > 0) && (
           <div className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-border bg-surface/60 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground sm:text-[11px]">
             <span className="h-1.5 w-1.5 rounded-full bg-primary" />
             via {source === "lrclib" ? "lrclib.net" : source === "netease" ? "NetEase" : "Lyrics.ovh"}

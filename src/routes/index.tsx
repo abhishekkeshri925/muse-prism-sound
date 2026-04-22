@@ -7,6 +7,7 @@ import { Sidebar } from "@/components/Sidebar";
 import { LibraryView } from "@/components/LibraryView";
 import { LyricsView } from "@/components/LyricsView";
 import { PlayerDock } from "@/components/PlayerDock";
+import { FullScreenLyrics } from "@/components/FullScreenLyrics";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -38,6 +39,7 @@ function App() {
 
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
 
   return (
     <div className="ambient-bg flex h-[100dvh] w-screen overflow-hidden bg-background text-foreground">
@@ -46,6 +48,7 @@ function App() {
         onToggle={() => setCollapsed((c) => !c)}
         mobileOpen={mobileOpen}
         onMobileClose={() => setMobileOpen(false)}
+        onOpenFullscreen={() => setFullscreen(true)}
       />
 
       <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
@@ -71,6 +74,8 @@ function App() {
       </main>
 
       <PlayerDock />
+
+      <FullScreenLyrics open={fullscreen} onClose={() => setFullscreen(false)} />
     </div>
   );
 }

@@ -1,0 +1,266 @@
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { Loader2, X } from "lucide-react";
+import { usePlayer } from "@/lib/player-context";
+import { useLyrics, useLyricAutoScroll } from "@/hooks/use-lyrics";
+import { cn } from "@/lib/utils";
+
+type Props = {
+  open: boolean;
+  onClose: () => void;
+};
+
+type Stage = "idle" | "backdrop" | "art-center" | "art-left" | "ready" | "exiting";
+
+export function FullScreenLyrics({ open, onClose }: Props) {
+  const { currentSong, currentTime, coverUrl } = usePlayer();
+  const { loading, plain, source, syncedLines, activeIdx } = useLyrics(
+    currentSong,
+    currentTime,
+  );
+  const { scrollContainerRef, lineRefs } = useLyricAutoScroll(activeIdx);
+
+  const [mounted, setMounted] = useState(false);
+  const [stage, setStage] = useState<Stage>("idle");
+
+  // Mount portal target only on client
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Drive enter/exit choreography
+  useEffect(() => {
+    if (open) {
+      setStage("backdrop");
+      const t1 = setTimeout(() => setStage("art-center"), 60);
+      // Hold ~200ms after art reaches center, then slide to left
+      const t2 = setTimeout(() => setStage("art-left"), 60 + 400 + 200);
+      // Lyrics enter ~250ms after art begins moving
+      const t3 = setTimeout(() => setStage("ready"), 60 + 400 + 200 + 250);
+      return () => {
+        clearTimeout(t1);
+        clearTimeout(t2);
+        clearTimeout(t3);
+      };
+    }
+    setStage("idle");
+    return undefined;
+  }, [open]);
+
+  // Esc to close
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") handleClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  // Lock body scroll while open
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [open]);
+
+  const handleClose = () => {
+    // Reverse: lyrics fade out → art moves back to center → backdrop fades
+    setStage("exiting");
+    setTimeout(() => {
+      onClose();
+    }, 520);
+  };
+
+  if (!mounted || (!open && stage === "idle")) return null;
+
+  const cover = currentSong ? coverUrl(currentSong.coverArt ?? currentSong.id, 800) : null;
+
+  const exiting: boolean = stage === "exiting";
+  const showBackdrop = stage !== "idle" && !exiting;
+  const showArt =
+    (stage === "art-center" || stage === "art-left" || stage === "ready") && !exiting;
+  const artAtLeft = stage === "art-left" || stage === "ready";
+  const showLyrics = stage === "ready" && !exiting;
+
+  const easeExpo = "cubic-bezier(0.22, 1, 0.36, 1)";
+
+  const node = (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Full screen lyrics"
+      className={cn(
+        "fixed inset-0 z-[100] flex items-stretch justify-center motion-reduce:transition-opacity",
+      )}
+      style={{
+        opacity: showBackdrop && stage !== "exiting" ? 1 : 0,
+        transition: "opacity 300ms ease-out",
+        pointerEvents: open || stage !== "idle" ? "auto" : "none",
+      }}
+    >
+      {/* Backdrop */}
+      <div
+        className="absolute inset-0 bg-background/95 backdrop-blur-2xl"
+        aria-hidden
+      />
+      <div
+        className="absolute inset-0 opacity-70"
+        aria-hidden
+        style={{
+          background:
+            "radial-gradient(circle at 25% 30%, color-mix(in oklab, var(--primary) 30%, transparent) 0%, transparent 55%), radial-gradient(circle at 80% 80%, color-mix(in oklab, var(--primary) 18%, transparent) 0%, transparent 60%)",
+        }}
+      />
+
+      {/* Close button */}
+      <button
+        onClick={handleClose}
+        aria-label="Close full screen"
+        className="absolute right-4 top-4 z-20 rounded-full border border-border/60 bg-surface/60 p-2 text-muted-foreground backdrop-blur-md transition hover:bg-surface hover:text-foreground sm:right-6 sm:top-6"
+      >
+        <X className="h-5 w-5" />
+      </button>
+
+      {/* Content layout */}
+      <div className="relative z-10 mx-auto flex h-full w-full max-w-[1400px] flex-col items-center gap-6 px-4 pb-32 pt-16 sm:px-8 sm:pt-20 md:flex-row md:items-center md:justify-center md:gap-12 md:pb-40">
+        {/* Album art */}
+        <div
+          className={cn(
+            "flex shrink-0 items-center justify-center",
+            "motion-reduce:transition-opacity",
+          )}
+          style={{
+            transform: showArt
+              ? "translate3d(0, 0, 0) scale(1)"
+              : "translate3d(0, 0, 0) scale(0.85)",
+            opacity: showArt ? 1 : 0,
+            transition: `opacity 400ms ease-out, transform 600ms ${easeExpo}`,
+            order: artAtLeft ? -1 : 0,
+          }}
+        >
+          <div
+            className="relative aspect-square w-[min(60vw,260px)] overflow-hidden rounded-3xl sm:w-[min(50vw,360px)] md:w-[min(40vw,460px)]"
+            style={{
+              boxShadow:
+                "0 30px 80px -20px color-mix(in oklab, var(--primary) 50%, transparent), 0 10px 30px -10px rgba(0,0,0,0.5)",
+            }}
+          >
+            {cover ? (
+              <img
+                src={cover}
+                alt={currentSong?.title ?? "Album art"}
+                className="h-full w-full object-cover"
+                draggable={false}
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center bg-surface text-muted-foreground">
+                ♪
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Lyrics column */}
+        <div
+          className="flex min-h-0 w-full max-w-2xl flex-1 flex-col"
+          style={{
+            opacity: showLyrics ? 1 : 0,
+            transform: showLyrics
+              ? "translate3d(0,0,0) scale(1)"
+              : "translate3d(0,12px,0) scale(0.96)",
+            transition: `opacity 500ms ${easeExpo}, transform 500ms ${easeExpo}`,
+          }}
+        >
+          {currentSong && (
+            <div className="mb-4 px-1 sm:mb-6">
+              <div className="text-[10px] font-semibold uppercase tracking-widest text-primary sm:text-xs">
+                Now playing
+              </div>
+              <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl md:text-4xl">
+                {currentSong.title}
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground sm:text-base">
+                {currentSong.artist}
+              </p>
+              {source && (plain || syncedLines.length > 0) && (
+                <div className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-border bg-surface/60 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground sm:text-[11px]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+                  via{" "}
+                  {source === "lrclib"
+                    ? "lrclib.net"
+                    : source === "netease"
+                      ? "NetEase"
+                      : "Lyrics.ovh"}
+                </div>
+              )}
+            </div>
+          )}
+
+          <div
+            ref={scrollContainerRef}
+            className="scrollbar-thin min-h-0 flex-1 overflow-y-auto scroll-smooth pr-2"
+          >
+            {loading ? (
+              <div className="flex h-40 items-center text-muted-foreground">
+                <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Searching lyrics…
+              </div>
+            ) : syncedLines.length > 0 ? (
+              <div className="space-y-4 pb-20 sm:space-y-5">
+                {syncedLines.map((line, i) => {
+                  const isActive = i === activeIdx;
+                  const isPast = i < activeIdx;
+                  const distance = Math.abs(i - activeIdx);
+                  const blur =
+                    isActive || activeIdx < 0 ? 0 : Math.min(distance * 0.6, 3);
+                  return (
+                    <p
+                      key={i}
+                      ref={(el) => {
+                        lineRefs.current[i] = el;
+                      }}
+                      style={{
+                        filter: blur ? `blur(${blur}px)` : undefined,
+                        transform: isActive ? "scale(1.04)" : "scale(1)",
+                        transformOrigin: "left center",
+                      }}
+                      className={cn(
+                        "font-display text-xl font-bold leading-snug transition-all duration-700 ease-out sm:text-2xl md:text-3xl",
+                        isActive
+                          ? "text-primary"
+                          : isPast
+                            ? "text-foreground/25"
+                            : "text-foreground/55",
+                      )}
+                    >
+                      {line.text || "♪"}
+                    </p>
+                  );
+                })}
+              </div>
+            ) : plain ? (
+              <pre className="whitespace-pre-wrap pb-20 font-sans text-base leading-relaxed text-foreground/80 sm:text-lg">
+                {plain}
+              </pre>
+            ) : (
+              <div className="rounded-2xl border border-border bg-surface/60 p-6 text-center text-muted-foreground sm:p-8">
+                <div className="font-display text-lg font-semibold text-foreground">
+                  No lyrics found for this track.
+                </div>
+                <p className="mt-2 text-sm leading-relaxed">
+                  We searched lrclib.net, NetEase, and Lyrics.ovh but couldn't find a match.
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  return createPortal(node, document.body);
+}
