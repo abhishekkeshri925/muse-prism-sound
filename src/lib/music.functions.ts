@@ -168,6 +168,58 @@ async function lrcSearch(params: URLSearchParams): Promise<LrcResult | null> {
 type LyricsSource = "lrclib" | "netease" | "lyrics.ovh";
 type SourcedResult = LrcResult & { source: LyricsSource };
 
+// ---------------------------------------------------------------------------
+// In-memory LRU cache for lyrics lookups
+// ---------------------------------------------------------------------------
+
+type CachedLyrics = {
+  plain: string | null;
+  synced: string | null;
+  source: LyricsSource | null;
+};
+
+type CacheEntry = { value: CachedLyrics; expiresAt: number };
+
+class LRUCache<K, V extends { expiresAt: number }> {
+  private map = new Map<K, V>();
+  constructor(private max: number) {}
+
+  get(key: K): V | undefined {
+    const entry = this.map.get(key);
+    if (!entry) return undefined;
+    if (entry.expiresAt <= Date.now()) {
+      this.map.delete(key);
+      return undefined;
+    }
+    // re-insert for LRU recency
+    this.map.delete(key);
+    this.map.set(key, entry);
+    return entry;
+  }
+
+  set(key: K, value: V): void {
+    if (this.map.has(key)) this.map.delete(key);
+    this.map.set(key, value);
+    if (this.map.size > this.max) {
+      const oldest = this.map.keys().next().value;
+      if (oldest !== undefined) this.map.delete(oldest);
+    }
+  }
+}
+
+const LYRICS_CACHE_MAX = 500;
+const LYRICS_TTL_HIT_MS = 24 * 60 * 60 * 1000; // 24h
+const LYRICS_TTL_MISS_MS = 10 * 60 * 1000; // 10m
+
+const lyricsCache = new LRUCache<string, CacheEntry>(LYRICS_CACHE_MAX);
+
+function buildCacheKey(input: { title: string; artist?: string; duration?: number }): string {
+  const t = norm(input.title);
+  const a = input.artist ? norm(input.artist) : "";
+  const d = input.duration ? Math.round(input.duration) : 0;
+  return `${t}|${a}|${d}`;
+}
+
 /** lrclib chain (the original 5-stage logic, isolated into a helper). */
 async function tryLrclib(input: {
   title: string;
@@ -367,8 +419,25 @@ export const fetchLyrics = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     try {
+      const cacheKey = buildCacheKey(data);
+      const cached = lyricsCache.get(cacheKey);
+      if (cached) {
+        return {
+          plain: cached.value.plain,
+          synced: cached.value.synced,
+          source: cached.value.source,
+          error: cached.value.plain || cached.value.synced
+            ? null
+            : "No lyrics found across lrclib, NetEase, or Lyrics.ovh.",
+        };
+      }
+
       const result = await runLyricsChain(data);
       if (result) {
+        lyricsCache.set(cacheKey, {
+          value: { plain: result.plain, synced: result.synced, source: result.source },
+          expiresAt: Date.now() + LYRICS_TTL_HIT_MS,
+        });
         return {
           plain: result.plain,
           synced: result.synced,
@@ -376,6 +445,11 @@ export const fetchLyrics = createServerFn({ method: "POST" })
           error: null,
         };
       }
+      // Negative cache: short TTL so we don't hammer upstreams for known-missing tracks.
+      lyricsCache.set(cacheKey, {
+        value: { plain: null, synced: null, source: null },
+        expiresAt: Date.now() + LYRICS_TTL_MISS_MS,
+      });
       return {
         plain: null,
         synced: null,
@@ -384,6 +458,7 @@ export const fetchLyrics = createServerFn({ method: "POST" })
       };
     } catch (err) {
       console.error("Lyrics fetch failed:", err);
+      // Bypass cache on transport/network errors so the next attempt retries fresh.
       return {
         plain: null,
         synced: null,
