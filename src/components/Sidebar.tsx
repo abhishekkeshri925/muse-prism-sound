@@ -130,6 +130,35 @@ export function Sidebar({
               </button>
             );
           })}
+
+          {/* Full screen */}
+          <button
+            onClick={handleFullscreen}
+            disabled={!currentSong}
+            title={
+              collapsed
+                ? currentSong
+                  ? "Full screen"
+                  : "Play a song first"
+                : currentSong
+                  ? undefined
+                  : "Play a song first"
+            }
+            className={cn(
+              "group flex items-center rounded-xl text-left text-sm font-medium transition-all",
+              collapsed
+                ? "sm:justify-center sm:px-0 sm:py-2.5 px-3 py-2.5"
+                : "px-3 py-2.5",
+              currentSong
+                ? "text-muted-foreground hover:bg-white/5 hover:text-foreground"
+                : "cursor-not-allowed text-muted-foreground/40",
+            )}
+          >
+            <span className={cn("flex items-center gap-3", collapsed && "sm:gap-0")}>
+              <Maximize2 className="h-[18px] w-[18px] shrink-0" />
+              {!collapsed && <span className="truncate">Full screen</span>}
+            </span>
+          </button>
         </nav>
 
         {/* Now-playing card */}
