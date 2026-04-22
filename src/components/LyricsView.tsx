@@ -30,7 +30,7 @@ export function LyricsView() {
           {currentSong.title}
         </h1>
         <p className="mt-1 text-sm text-muted-foreground sm:text-base">{currentSong.artist}</p>
-        {source && (plain || synced) && (
+        {source && (plain || syncedLines.length > 0) && (
           <div className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-border bg-surface/60 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground sm:text-[11px]">
             <span className="h-1.5 w-1.5 rounded-full bg-primary" />
             via {source === "lrclib" ? "lrclib.net" : source === "netease" ? "NetEase" : "Lyrics.ovh"}
