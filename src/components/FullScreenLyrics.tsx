@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Loader2, X } from "lucide-react";
+import { Loader2, Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
 import { usePlayer } from "@/lib/player-context";
 import { useLyrics, useLyricAutoScroll } from "@/hooks/use-lyrics";
 import { cn } from "@/lib/utils";
@@ -12,8 +12,25 @@ type Props = {
 
 type Stage = "idle" | "backdrop" | "art-center" | "art-left" | "ready" | "exiting";
 
+function fmt(t: number) {
+  if (!isFinite(t) || isNaN(t)) return "0:00";
+  const m = Math.floor(t / 60);
+  const s = Math.floor(t % 60);
+  return `${m}:${s < 10 ? "0" : ""}${s}`;
+}
+
 export function FullScreenLyrics({ open, onClose }: Props) {
-  const { currentSong, currentTime, coverUrl } = usePlayer();
+  const {
+    currentSong,
+    currentTime,
+    duration,
+    coverUrl,
+    seek,
+    isPlaying,
+    togglePlay,
+    next,
+    prev,
+  } = usePlayer();
   const { loading, plain, source, syncedLines, activeIdx } = useLyrics(
     currentSong,
     currentTime,
@@ -22,6 +39,11 @@ export function FullScreenLyrics({ open, onClose }: Props) {
 
   const [mounted, setMounted] = useState(false);
   const [stage, setStage] = useState<Stage>("idle");
+  const [controlsVisible, setControlsVisible] = useState(false);
+  const [hoverPct, setHoverPct] = useState<number | null>(null);
+  const [draggingPct, setDraggingPct] = useState<number | null>(null);
+  const seekBarRef = useRef<HTMLDivElement | null>(null);
+  const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Mount portal target only on client
   useEffect(() => {
@@ -76,6 +98,53 @@ export function FullScreenLyrics({ open, onClose }: Props) {
     }, 520);
   };
 
+  // Auto-hide controls on inactivity
+  const showControls = () => {
+    setControlsVisible(true);
+    if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+    hideTimerRef.current = setTimeout(() => {
+      setControlsVisible(false);
+      setHoverPct(null);
+    }, 2400);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+    };
+  }, []);
+
+  const pctFromEvent = (clientX: number): number => {
+    const el = seekBarRef.current;
+    if (!el) return 0;
+    const rect = el.getBoundingClientRect();
+    const p = (clientX - rect.left) / rect.width;
+    return Math.max(0, Math.min(1, p));
+  };
+
+  const onSeekPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!duration) return;
+    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    const p = pctFromEvent(e.clientX);
+    setDraggingPct(p);
+  };
+  const onSeekPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const p = pctFromEvent(e.clientX);
+    setHoverPct(p);
+    if (draggingPct !== null) setDraggingPct(p);
+  };
+  const onSeekPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (draggingPct !== null && duration) {
+      seek(draggingPct * duration);
+    }
+    setDraggingPct(null);
+    try {
+      (e.target as HTMLElement).releasePointerCapture(e.pointerId);
+    } catch {
+      /* noop */
+    }
+  };
+
   if (!mounted || (!open && stage === "idle")) return null;
 
   const cover = currentSong ? coverUrl(currentSong.coverArt ?? currentSong.id, 800) : null;
@@ -88,6 +157,14 @@ export function FullScreenLyrics({ open, onClose }: Props) {
   const showLyrics = stage === "ready" && !exiting;
 
   const easeExpo = "cubic-bezier(0.22, 1, 0.36, 1)";
+
+  const livePct =
+    draggingPct !== null
+      ? draggingPct
+      : duration > 0
+        ? Math.min(1, currentTime / duration)
+        : 0;
+  const displayTime = draggingPct !== null ? draggingPct * duration : currentTime;
 
   const node = (
     <div
@@ -102,6 +179,9 @@ export function FullScreenLyrics({ open, onClose }: Props) {
         transition: "opacity 300ms ease-out",
         pointerEvents: open || stage !== "idle" ? "auto" : "none",
       }}
+      onMouseMove={showControls}
+      onMouseEnter={showControls}
+      onTouchStart={showControls}
     >
       {/* Backdrop */}
       <div
@@ -127,11 +207,11 @@ export function FullScreenLyrics({ open, onClose }: Props) {
       </button>
 
       {/* Content layout */}
-      <div className="relative z-10 mx-auto flex h-full w-full max-w-[1400px] flex-col items-center gap-6 px-4 pb-32 pt-16 sm:px-8 sm:pt-20 md:flex-row md:items-center md:justify-center md:gap-12 md:pb-40">
+      <div className="relative z-10 mx-auto flex h-full min-h-0 w-full max-w-[1400px] flex-col items-center gap-6 overflow-hidden px-4 pb-32 pt-16 sm:px-8 sm:pt-20 md:flex-row md:items-stretch md:justify-center md:gap-12 md:pb-40">
         {/* Album art */}
         <div
           className={cn(
-            "flex shrink-0 items-center justify-center",
+            "flex shrink-0 items-center justify-center md:self-center",
             "motion-reduce:transition-opacity",
           )}
           style={{
@@ -256,6 +336,111 @@ export function FullScreenLyrics({ open, onClose }: Props) {
                 </p>
               </div>
             )}
+          </div>
+        </div>
+      </div>
+
+      {/* YouTube-style hover controls bar */}
+      <div
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-30 px-4 pb-6 sm:px-8 sm:pb-8"
+        style={{
+          opacity: controlsVisible && stage === "ready" ? 1 : 0,
+          transform:
+            controlsVisible && stage === "ready"
+              ? "translateY(0)"
+              : "translateY(12px)",
+          transition: `opacity 320ms ease-out, transform 420ms ${easeExpo}`,
+        }}
+      >
+        <div
+          className="pointer-events-auto mx-auto flex w-full max-w-3xl flex-col gap-2 rounded-2xl border border-border/60 bg-background/70 px-4 py-3 backdrop-blur-xl sm:px-5"
+          style={{ boxShadow: "var(--shadow-dock)" }}
+        >
+          {/* Seek bar */}
+          <div className="flex items-center gap-3">
+            <span className="w-12 shrink-0 text-right text-xs tabular-nums text-muted-foreground">
+              {fmt(displayTime)}
+            </span>
+            <div
+              ref={seekBarRef}
+              role="slider"
+              aria-label="Seek"
+              aria-valuemin={0}
+              aria-valuemax={duration || 0}
+              aria-valuenow={displayTime}
+              tabIndex={0}
+              className="group relative h-6 flex-1 cursor-pointer touch-none select-none"
+              onPointerDown={onSeekPointerDown}
+              onPointerMove={onSeekPointerMove}
+              onPointerUp={onSeekPointerUp}
+              onPointerLeave={() => setHoverPct(null)}
+            >
+              {/* Track */}
+              <div className="absolute left-0 right-0 top-1/2 h-1 -translate-y-1/2 overflow-hidden rounded-full bg-foreground/15 transition-all duration-200 group-hover:h-1.5">
+                {/* Hover preview fill */}
+                {hoverPct !== null && (
+                  <div
+                    className="absolute inset-y-0 left-0 bg-foreground/25"
+                    style={{ width: `${hoverPct * 100}%` }}
+                  />
+                )}
+                {/* Played fill */}
+                <div
+                  className="absolute inset-y-0 left-0 bg-primary"
+                  style={{ width: `${livePct * 100}%` }}
+                />
+              </div>
+              {/* Hover time tooltip */}
+              {hoverPct !== null && duration > 0 && (
+                <div
+                  className="pointer-events-none absolute -top-9 -translate-x-1/2 rounded-md bg-foreground px-2 py-1 text-[11px] font-medium tabular-nums text-background shadow-lg"
+                  style={{
+                    left: `${hoverPct * 100}%`,
+                    opacity: 1,
+                    transition: "opacity 200ms ease-out",
+                  }}
+                >
+                  {fmt(hoverPct * duration)}
+                </div>
+              )}
+              {/* Thumb */}
+              <div
+                className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary opacity-0 shadow-md transition-opacity duration-200 group-hover:opacity-100"
+                style={{ left: `${livePct * 100}%` }}
+              />
+            </div>
+            <span className="w-12 shrink-0 text-left text-xs tabular-nums text-muted-foreground">
+              {fmt(duration)}
+            </span>
+          </div>
+
+          {/* Transport controls */}
+          <div className="flex items-center justify-center gap-6 pt-1">
+            <button
+              onClick={prev}
+              aria-label="Previous"
+              className="text-foreground/70 transition hover:scale-110 hover:text-foreground"
+            >
+              <SkipBack className="h-5 w-5 fill-current" />
+            </button>
+            <button
+              onClick={togglePlay}
+              aria-label={isPlaying ? "Pause" : "Play"}
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-foreground text-background transition hover:scale-105"
+            >
+              {isPlaying ? (
+                <Pause className="h-5 w-5 fill-current" />
+              ) : (
+                <Play className="ml-0.5 h-5 w-5 fill-current" />
+              )}
+            </button>
+            <button
+              onClick={next}
+              aria-label="Next"
+              className="text-foreground/70 transition hover:scale-110 hover:text-foreground"
+            >
+              <SkipForward className="h-5 w-5 fill-current" />
+            </button>
           </div>
         </div>
       </div>
