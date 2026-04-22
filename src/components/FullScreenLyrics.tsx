@@ -98,6 +98,53 @@ export function FullScreenLyrics({ open, onClose }: Props) {
     }, 520);
   };
 
+  // Auto-hide controls on inactivity
+  const showControls = () => {
+    setControlsVisible(true);
+    if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+    hideTimerRef.current = setTimeout(() => {
+      setControlsVisible(false);
+      setHoverPct(null);
+    }, 2400);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+    };
+  }, []);
+
+  const pctFromEvent = (clientX: number): number => {
+    const el = seekBarRef.current;
+    if (!el) return 0;
+    const rect = el.getBoundingClientRect();
+    const p = (clientX - rect.left) / rect.width;
+    return Math.max(0, Math.min(1, p));
+  };
+
+  const onSeekPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!duration) return;
+    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    const p = pctFromEvent(e.clientX);
+    setDraggingPct(p);
+  };
+  const onSeekPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const p = pctFromEvent(e.clientX);
+    setHoverPct(p);
+    if (draggingPct !== null) setDraggingPct(p);
+  };
+  const onSeekPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (draggingPct !== null && duration) {
+      seek(draggingPct * duration);
+    }
+    setDraggingPct(null);
+    try {
+      (e.target as HTMLElement).releasePointerCapture(e.pointerId);
+    } catch {
+      /* noop */
+    }
+  };
+
   if (!mounted || (!open && stage === "idle")) return null;
 
   const cover = currentSong ? coverUrl(currentSong.coverArt ?? currentSong.id, 800) : null;
@@ -110,6 +157,14 @@ export function FullScreenLyrics({ open, onClose }: Props) {
   const showLyrics = stage === "ready" && !exiting;
 
   const easeExpo = "cubic-bezier(0.22, 1, 0.36, 1)";
+
+  const livePct =
+    draggingPct !== null
+      ? draggingPct
+      : duration > 0
+        ? Math.min(1, currentTime / duration)
+        : 0;
+  const displayTime = draggingPct !== null ? draggingPct * duration : currentTime;
 
   const node = (
     <div
