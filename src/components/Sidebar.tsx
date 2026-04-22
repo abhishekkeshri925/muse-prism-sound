@@ -1,4 +1,4 @@
-import { Library, Mic2, Music2, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { Library, Maximize2, Mic2, Music2, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { usePlayer } from "@/lib/player-context";
 import { cn } from "@/lib/utils";
 
@@ -7,9 +7,16 @@ type SidebarProps = {
   onToggle: () => void;
   mobileOpen: boolean;
   onMobileClose: () => void;
+  onOpenFullscreen: () => void;
 };
 
-export function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose }: SidebarProps) {
+export function Sidebar({
+  collapsed,
+  onToggle,
+  mobileOpen,
+  onMobileClose,
+  onOpenFullscreen,
+}: SidebarProps) {
   const { view, setView, songs, currentSong } = usePlayer();
 
   const items = [
@@ -19,6 +26,12 @@ export function Sidebar({ collapsed, onToggle, mobileOpen, onMobileClose }: Side
 
   const handleNav = (id: "library" | "lyrics") => {
     setView(id);
+    onMobileClose();
+  };
+
+  const handleFullscreen = () => {
+    if (!currentSong) return;
+    onOpenFullscreen();
     onMobileClose();
   };
 
