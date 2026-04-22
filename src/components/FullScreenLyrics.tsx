@@ -80,10 +80,12 @@ export function FullScreenLyrics({ open, onClose }: Props) {
 
   const cover = currentSong ? coverUrl(currentSong.coverArt ?? currentSong.id, 800) : null;
 
-  const showBackdrop = stage !== "idle";
-  const showArt = stage === "art-center" || stage === "art-left" || stage === "ready" || stage === "exiting";
+  const exiting: boolean = stage === "exiting";
+  const showBackdrop = stage !== "idle" && !exiting;
+  const showArt =
+    (stage === "art-center" || stage === "art-left" || stage === "ready") && !exiting;
   const artAtLeft = stage === "art-left" || stage === "ready";
-  const showLyrics = stage === "ready";
+  const showLyrics = stage === "ready" && !exiting;
 
   const easeExpo = "cubic-bezier(0.22, 1, 0.36, 1)";
 
