@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Loader2, X } from "lucide-react";
+import { Loader2, Pause, Play, SkipBack, SkipForward, X } from "lucide-react";
 import { usePlayer } from "@/lib/player-context";
 import { useLyrics, useLyricAutoScroll } from "@/hooks/use-lyrics";
 import { cn } from "@/lib/utils";
@@ -12,8 +12,25 @@ type Props = {
 
 type Stage = "idle" | "backdrop" | "art-center" | "art-left" | "ready" | "exiting";
 
+function fmt(t: number) {
+  if (!isFinite(t) || isNaN(t)) return "0:00";
+  const m = Math.floor(t / 60);
+  const s = Math.floor(t % 60);
+  return `${m}:${s < 10 ? "0" : ""}${s}`;
+}
+
 export function FullScreenLyrics({ open, onClose }: Props) {
-  const { currentSong, currentTime, coverUrl } = usePlayer();
+  const {
+    currentSong,
+    currentTime,
+    duration,
+    coverUrl,
+    seek,
+    isPlaying,
+    togglePlay,
+    next,
+    prev,
+  } = usePlayer();
   const { loading, plain, source, syncedLines, activeIdx } = useLyrics(
     currentSong,
     currentTime,
@@ -22,6 +39,11 @@ export function FullScreenLyrics({ open, onClose }: Props) {
 
   const [mounted, setMounted] = useState(false);
   const [stage, setStage] = useState<Stage>("idle");
+  const [controlsVisible, setControlsVisible] = useState(false);
+  const [hoverPct, setHoverPct] = useState<number | null>(null);
+  const [draggingPct, setDraggingPct] = useState<number | null>(null);
+  const seekBarRef = useRef<HTMLDivElement | null>(null);
+  const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Mount portal target only on client
   useEffect(() => {
