@@ -179,6 +179,9 @@ export function FullScreenLyrics({ open, onClose }: Props) {
         transition: "opacity 300ms ease-out",
         pointerEvents: open || stage !== "idle" ? "auto" : "none",
       }}
+      onMouseMove={showControls}
+      onMouseEnter={showControls}
+      onTouchStart={showControls}
     >
       {/* Backdrop */}
       <div
