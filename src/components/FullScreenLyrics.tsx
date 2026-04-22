@@ -135,16 +135,12 @@ export function FullScreenLyrics({ open, onClose }: Props) {
             "motion-reduce:transition-opacity",
           )}
           style={{
-            // On mobile, art stays on top. On md+, art slides from center to left.
-            transform: artAtLeft
+            transform: showArt
               ? "translate3d(0, 0, 0) scale(1)"
-              : showArt
-                ? "translate3d(0, 0, 0) scale(1)"
-                : "translate3d(0, 0, 0) scale(0.85)",
-            opacity: showArt && stage !== "exiting" ? 1 : 0,
+              : "translate3d(0, 0, 0) scale(0.85)",
+            opacity: showArt ? 1 : 0,
             transition: `opacity 400ms ease-out, transform 600ms ${easeExpo}`,
-            // Use flex ordering for left placement on desktop
-            order: 0,
+            order: artAtLeft ? -1 : 0,
           }}
         >
           <div
