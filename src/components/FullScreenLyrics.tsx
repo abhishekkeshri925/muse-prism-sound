@@ -207,11 +207,11 @@ export function FullScreenLyrics({ open, onClose }: Props) {
       </button>
 
       {/* Content layout */}
-      <div className="relative z-10 mx-auto flex h-full w-full max-w-[1400px] flex-col items-center gap-6 px-4 pb-32 pt-16 sm:px-8 sm:pt-20 md:flex-row md:items-center md:justify-center md:gap-12 md:pb-40">
+      <div className="relative z-10 mx-auto flex h-full min-h-0 w-full max-w-[1400px] flex-col items-center gap-6 overflow-hidden px-4 pb-32 pt-16 sm:px-8 sm:pt-20 md:flex-row md:items-stretch md:justify-center md:gap-12 md:pb-40">
         {/* Album art */}
         <div
           className={cn(
-            "flex shrink-0 items-center justify-center",
+            "flex shrink-0 items-center justify-center md:self-center",
             "motion-reduce:transition-opacity",
           )}
           style={{
