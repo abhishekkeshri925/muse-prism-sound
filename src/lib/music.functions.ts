@@ -419,8 +419,25 @@ export const fetchLyrics = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     try {
+      const cacheKey = buildCacheKey(data);
+      const cached = lyricsCache.get(cacheKey);
+      if (cached) {
+        return {
+          plain: cached.value.plain,
+          synced: cached.value.synced,
+          source: cached.value.source,
+          error: cached.value.plain || cached.value.synced
+            ? null
+            : "No lyrics found across lrclib, NetEase, or Lyrics.ovh.",
+        };
+      }
+
       const result = await runLyricsChain(data);
       if (result) {
+        lyricsCache.set(cacheKey, {
+          value: { plain: result.plain, synced: result.synced, source: result.source },
+          expiresAt: Date.now() + LYRICS_TTL_HIT_MS,
+        });
         return {
           plain: result.plain,
           synced: result.synced,
@@ -428,6 +445,11 @@ export const fetchLyrics = createServerFn({ method: "POST" })
           error: null,
         };
       }
+      // Negative cache: short TTL so we don't hammer upstreams for known-missing tracks.
+      lyricsCache.set(cacheKey, {
+        value: { plain: null, synced: null, source: null },
+        expiresAt: Date.now() + LYRICS_TTL_MISS_MS,
+      });
       return {
         plain: null,
         synced: null,
@@ -436,6 +458,7 @@ export const fetchLyrics = createServerFn({ method: "POST" })
       };
     } catch (err) {
       console.error("Lyrics fetch failed:", err);
+      // Bypass cache on transport/network errors so the next attempt retries fresh.
       return {
         plain: null,
         synced: null,
