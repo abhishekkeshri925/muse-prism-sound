@@ -169,11 +169,10 @@ export function FullScreenLyrics({ open, onClose }: Props) {
         <div
           className="flex min-h-0 w-full max-w-2xl flex-1 flex-col"
           style={{
-            opacity: showLyrics && stage !== "exiting" ? 1 : 0,
-            transform:
-              showLyrics && stage !== "exiting"
-                ? "translate3d(0,0,0) scale(1)"
-                : "translate3d(0,12px,0) scale(0.96)",
+            opacity: showLyrics ? 1 : 0,
+            transform: showLyrics
+              ? "translate3d(0,0,0) scale(1)"
+              : "translate3d(0,12px,0) scale(0.96)",
             transition: `opacity 500ms ${easeExpo}, transform 500ms ${easeExpo}`,
           }}
         >
