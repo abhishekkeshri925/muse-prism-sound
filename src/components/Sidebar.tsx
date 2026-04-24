@@ -131,30 +131,30 @@ export function Sidebar({
           <button
             type="button"
             onClick={onAvatarClick}
-            className="group relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl outline-none ring-offset-background transition focus-visible:ring-2 focus-visible:ring-primary"
+            className="group relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl outline-none ring-offset-background transition focus-visible:ring-2 focus-visible:ring-primary"
             aria-label="Change profile photo"
             title="Change profile photo"
           >
-            <Avatar className="h-10 w-10 rounded-xl">
+            <Avatar className="h-14 w-14 rounded-2xl">
               {profile?.photo ? (
                 <AvatarImage
                   src={profile.photo}
                   alt={displayName ?? "Profile"}
-                  className="rounded-xl object-cover"
+                  className="rounded-2xl object-cover"
                 />
               ) : null}
               <AvatarFallback
-                className="rounded-xl text-sm font-semibold text-primary-foreground"
+                className="rounded-2xl text-lg font-semibold text-primary-foreground"
                 style={{
                   background:
                     "linear-gradient(135deg, var(--primary), oklch(var(--accent-l) var(--accent-c) calc(var(--accent-h) + 40)))",
                 }}
               >
-                {initial ?? <Camera className="h-5 w-5" />}
+                {initial ?? <Camera className="h-6 w-6" />}
               </AvatarFallback>
             </Avatar>
-            <span className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl bg-black/55 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100">
-              <Camera className="h-4 w-4 text-white" />
+            <span className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-2xl bg-black/55 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100">
+              <Camera className="h-5 w-5 text-white" />
             </span>
           </button>
           <input
@@ -167,7 +167,7 @@ export function Sidebar({
           {!collapsed && (
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
-                <div className="truncate font-display text-base font-bold tracking-tight">
+                <div className="truncate font-display text-xl font-bold tracking-tight">
                   {displayName ?? "Welcome"}
                 </div>
                 <button
@@ -177,11 +177,8 @@ export function Sidebar({
                   title="Edit name"
                   aria-label="Edit name"
                 >
-                  <Pencil className="h-3 w-3" />
+                  <Pencil className="h-3.5 w-3.5" />
                 </button>
-              </div>
-              <div className="truncate text-[10px] uppercase tracking-widest text-muted-foreground">
-                Resonance
               </div>
             </div>
           )}
