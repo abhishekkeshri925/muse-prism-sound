@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Menu, Music2 } from "lucide-react";
 import { PlayerProvider, usePlayer } from "@/lib/player-context";
@@ -8,6 +8,8 @@ import { LibraryView } from "@/components/LibraryView";
 import { LyricsView } from "@/components/LyricsView";
 import { PlayerDock } from "@/components/PlayerDock";
 import { FullScreenLyrics } from "@/components/FullScreenLyrics";
+import { WelcomeModal } from "@/components/WelcomeModal";
+import { hasProfile } from "@/lib/user-profile";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -40,6 +42,11 @@ function App() {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
+  const [welcomeOpen, setWelcomeOpen] = useState(false);
+
+  useEffect(() => {
+    if (!hasProfile()) setWelcomeOpen(true);
+  }, []);
 
   return (
     <div className="ambient-bg flex h-[100dvh] w-screen overflow-hidden bg-background text-foreground">
@@ -76,6 +83,12 @@ function App() {
       <PlayerDock />
 
       <FullScreenLyrics open={fullscreen} onClose={() => setFullscreen(false)} />
+
+      <WelcomeModal
+        open={welcomeOpen}
+        mode="first-visit"
+        onClose={() => setWelcomeOpen(false)}
+      />
     </div>
   );
 }
