@@ -19,6 +19,77 @@ function fmt(t: number) {
   return `${m}:${s < 10 ? "0" : ""}${s}`;
 }
 
+type FullscreenElement = HTMLElement & {
+  webkitRequestFullscreen?: () => Promise<void> | void;
+  msRequestFullscreen?: () => Promise<void> | void;
+};
+type FullscreenDocument = Document & {
+  webkitFullscreenElement?: Element | null;
+  msFullscreenElement?: Element | null;
+  webkitExitFullscreen?: () => Promise<void> | void;
+  msExitFullscreen?: () => Promise<void> | void;
+};
+
+function getFsElement(): Element | null {
+  if (typeof document === "undefined") return null;
+  const d = document as FullscreenDocument;
+  return (
+    document.fullscreenElement ??
+    d.webkitFullscreenElement ??
+    d.msFullscreenElement ??
+    null
+  );
+}
+
+async function requestImmersive() {
+  if (typeof document === "undefined") return;
+  const el = document.documentElement as FullscreenElement;
+  try {
+    if (el.requestFullscreen) {
+      await el.requestFullscreen({ navigationUI: "hide" } as FullscreenOptions);
+    } else if (el.webkitRequestFullscreen) {
+      await el.webkitRequestFullscreen();
+    } else if (el.msRequestFullscreen) {
+      await el.msRequestFullscreen();
+    }
+  } catch {
+    /* iOS Safari etc. — overlay still covers viewport */
+  }
+  // Best-effort orientation lock for Android — silently ignored elsewhere.
+  try {
+    const orientation = (screen as Screen & {
+      orientation?: ScreenOrientation & { lock?: (o: string) => Promise<void> };
+    }).orientation;
+    if (orientation?.lock) {
+      await orientation.lock("landscape").catch(() => undefined);
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
+async function exitImmersive() {
+  if (typeof document === "undefined") return;
+  const d = document as FullscreenDocument;
+  try {
+    if (getFsElement()) {
+      if (document.exitFullscreen) await document.exitFullscreen();
+      else if (d.webkitExitFullscreen) await d.webkitExitFullscreen();
+      else if (d.msExitFullscreen) await d.msExitFullscreen();
+    }
+  } catch {
+    /* ignore */
+  }
+  try {
+    const orientation = (screen as Screen & {
+      orientation?: ScreenOrientation & { unlock?: () => void };
+    }).orientation;
+    orientation?.unlock?.();
+  } catch {
+    /* ignore */
+  }
+}
+
 export function FullScreenLyrics({ open, onClose }: Props) {
   const {
     currentSong,
@@ -53,6 +124,7 @@ export function FullScreenLyrics({ open, onClose }: Props) {
   // Drive enter/exit choreography
   useEffect(() => {
     if (open) {
+      void requestImmersive();
       setStage("backdrop");
       const t1 = setTimeout(() => setStage("art-center"), 60);
       // Hold ~200ms after art reaches center, then slide to left
@@ -67,6 +139,24 @@ export function FullScreenLyrics({ open, onClose }: Props) {
     }
     setStage("idle");
     return undefined;
+  }, [open]);
+
+  // Sync overlay state when user exits browser fullscreen via F11/swipe.
+  useEffect(() => {
+    if (!open) return;
+    const handler = () => {
+      if (!getFsElement()) {
+        // User exited fullscreen externally — close the overlay too.
+        handleClose();
+      }
+    };
+    document.addEventListener("fullscreenchange", handler);
+    document.addEventListener("webkitfullscreenchange", handler as EventListener);
+    return () => {
+      document.removeEventListener("fullscreenchange", handler);
+      document.removeEventListener("webkitfullscreenchange", handler as EventListener);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   // Esc to close
@@ -93,6 +183,7 @@ export function FullScreenLyrics({ open, onClose }: Props) {
   const handleClose = () => {
     // Reverse: lyrics fade out → art moves back to center → backdrop fades
     setStage("exiting");
+    void exitImmersive();
     setTimeout(() => {
       onClose();
     }, 520);
