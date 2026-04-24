@@ -338,7 +338,7 @@ export function FullScreenLyrics({ open, onClose }: Props) {
 
         {/* Lyrics column */}
         <div
-          className="flex min-h-0 w-full max-w-2xl flex-1 flex-col"
+          className="flex min-h-0 w-full max-w-4xl flex-1 flex-col"
           style={{
             opacity: showLyrics ? 1 : 0,
             transform: showLyrics
@@ -374,7 +374,7 @@ export function FullScreenLyrics({ open, onClose }: Props) {
 
           <div
             ref={scrollContainerRef}
-            className="scrollbar-thin min-h-0 flex-1 overflow-y-auto scroll-smooth pr-2"
+            className="lyrics-scroll min-h-0 flex-1 overflow-y-auto scroll-smooth pr-2"
           >
             {loading ? (
               <div className="flex h-40 items-center text-muted-foreground">

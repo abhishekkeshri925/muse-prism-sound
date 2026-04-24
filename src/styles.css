@@ -146,6 +146,15 @@
   .scrollbar-thin::-webkit-scrollbar-thumb:hover {
     background: oklch(1 0 0 / 0.2);
   }
+  .lyrics-scroll {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .lyrics-scroll::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
 }
 
 /* Range slider — themed */
