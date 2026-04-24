@@ -1,80 +1,114 @@
 
 
-## Add Full-Screen Lyrics Mode
+## 1. Browser-Native Immersive Full-Screen (PC + Android)
 
-A new immersive mode triggered from the sidebar that fills the whole window with **album art on the left** and **synced lyrics on the right**, with a choreographed entrance animation.
+Make the full-screen lyrics mode use the actual **Fullscreen API** — the same one YouTube uses — so it hides the browser chrome on desktop and the system status/nav bars on Android Chrome.
 
-### Layout
+### Behavior
+- When opening `FullScreenLyrics`, request `document.documentElement.requestFullscreen()` (with vendor-prefixed fallbacks: `webkitRequestFullscreen` for iOS Safari, `msRequestFullscreen` for legacy Edge).
+- On Android, also call `screen.orientation.lock("landscape")` inside a try/catch — gracefully ignored on devices/browsers that don't support it (iOS, desktop).
+- When closing (X button, Esc, or browser-driven exit), call `document.exitFullscreen()` and unlock orientation.
+- Listen for the `fullscreenchange` event so that if the user exits fullscreen via the browser's own UI (F11, swipe-down on Android), our overlay state syncs and closes cleanly.
+- Animation choreography (backdrop → art center → art left → lyrics pop) stays exactly as it is — fullscreen just changes the container, not the visuals.
+- iOS Safari on iPhone doesn't support element fullscreen — we detect that and gracefully fall back to the existing in-page overlay (already covers the viewport via `fixed inset-0`).
 
-```text
-┌────────────────────────────────────────────────────────────┐
-│  [X close]                                                 │
-│                                                            │
-│   ┌──────────────┐         ┌──────────────────────────┐    │
-│   │              │         │  Title                   │    │
-│   │   ALBUM      │         │  Artist                  │    │
-│   │   ART        │         │                          │    │
-│   │  (square,    │         │  Lyric line (active)     │    │
-│   │   glow)      │         │  Lyric line              │    │
-│   │              │         │  Lyric line              │    │
-│   └──────────────┘         │  …auto-scrolls           │    │
-│                            └──────────────────────────┘    │
-│                                                            │
-│                       [PlayerDock stays visible]           │
-└────────────────────────────────────────────────────────────┘
-```
+### Files
+- **Edit** `src/components/FullScreenLyrics.tsx` — add the request/exit fullscreen calls in the open/close effects, add the `fullscreenchange` listener, and a small `requestImmersive()` helper with vendor-prefix fallbacks.
 
-On screens narrower than `md`, the layout stacks vertically (album art on top, smaller; lyrics below) so it stays readable on tablets and phones.
+---
 
-### Entrance choreography (smooth, sequenced)
+## 2. First-Visit Welcome Pop-Up (asks for user's name)
 
-1. **Backdrop**: fades in with a blurred ambient gradient drawn from the album art (re-uses existing dynamic accent) — `300ms ease-out`.
-2. **Album art**: starts centered & slightly enlarged with `opacity:0 scale:0.85`, fades in to full opacity at center (`400ms ease-out`).
-3. **Album art**: after a short hold (~200ms), slides to its left-side resting position with `transform` (`600ms cubic-bezier(0.22, 1, 0.36, 1)` — Apple-style ease-out-expo).
-4. **Lyrics panel**: starts after the art begins moving (~250ms delay), fades + pops in from `opacity:0 scale:0.96 translateY(12px)` to rest (`500ms cubic-bezier(0.22, 1, 0.36, 1)`).
-5. **Close**: reverse gracefully — lyrics fade/scale out first, then album art slides back to center and fades, then backdrop fades. Total exit ~500ms.
+A Spotify-style welcome modal that appears **only the first time** the user opens the site, asks for their name, stores it in `localStorage`, and never shows again.
 
-All transitions use CSS `transition`/`@keyframes`; no animation libraries. `prefers-reduced-motion` is respected (animations collapse to a simple fade).
+### Behavior
+- New component `WelcomeModal.tsx` rendered from `src/routes/index.tsx`.
+- On mount, check `localStorage.getItem("resonance.user")`. If missing → open modal.
+- Modal is centered, uses portal, has a dark blurred backdrop, animates in with a `scale-in + fade-in` (re-uses existing `animate-scale-in` / `animate-fade-in` keyframes already in `src/styles.css` — confirmed in the animations docs).
+- Single `Input` (shadcn) for the name + a primary "Continue" button. Enter key submits.
+- On submit: trim, validate non-empty (min 1 char), save to `localStorage` as JSON `{ name, photo: null, createdAt: <iso>, lastGreetingIndex: <number> }`, close with reverse animation, then trigger a one-time greeting toast/banner.
+- Skip option (small "Skip" link) saves an empty/anonymous record so the modal never reappears; greetings then use a generic salutation.
 
-### Components & wiring
+### Files
+- **New** `src/components/WelcomeModal.tsx`
+- **New** `src/lib/user-profile.ts` — tiny module exporting `getProfile()`, `setProfile(partial)`, `useProfile()` hook with a small subscribe/notify pattern so the sidebar + library reactively update when the photo or name changes.
+- **Edit** `src/routes/index.tsx` — render `<WelcomeModal />`.
 
-**New file: `src/components/FullScreenLyrics.tsx`**
-- Receives `open` + `onClose`. Reads `currentSong`, `currentTime`, `coverUrl` from `usePlayer()`.
-- Reuses the same lyrics-fetching + parsing logic from `LyricsView.tsx` (extracted into a shared hook to avoid duplication — see below).
-- Renders identical synced-line styling (blur falloff, scale on active, primary color, auto-scroll to upper-third) so the lyrics look exactly like the Lyrics tab.
-- Manages a small internal animation state machine: `idle → entering-art → entering-lyrics → ready → exiting`, driven by `setTimeout`s that match the CSS durations.
-- Includes a top-right close button (X) and `Esc` key handler.
-- Renders via React portal into `document.body` so it overlays the sidebar and main content (z-index above sidebar, below nothing).
+---
 
-**Refactor: extract `useLyrics()` hook**
-- New file `src/hooks/use-lyrics.ts` containing the fetch + parse + active-index logic currently inline in `LyricsView.tsx`.
-- Both `LyricsView.tsx` and `FullScreenLyrics.tsx` consume it — single source of truth, identical behavior, identical source-attribution chip.
+## 3. Sidebar: Replace Music Logo With Profile Photo Upload
 
-**Update: `src/components/Sidebar.tsx`**
-- Add a new nav item **"Full screen"** with `Maximize2` icon below "Lyrics".
-- Disabled (muted, non-clickable, `title="Play a song first"`) when `currentSong` is null.
-- Clicking it sets local `fullscreen` state to `true` (state lifted to `routes/index.tsx`).
+Replace the gradient music-note tile in the sidebar header with the user's avatar — clickable to upload/change a photo.
 
-**Update: `src/routes/index.tsx`**
-- Add `const [fullscreen, setFullscreen] = useState(false)`.
-- Pass `onOpenFullscreen={() => setFullscreen(true)}` to `<Sidebar>`.
-- Render `<FullScreenLyrics open={fullscreen} onClose={() => setFullscreen(false)} />` after `<PlayerDock />`.
-- PlayerDock stays mounted and visible (already `position: fixed`), so playback controls remain available in full-screen.
+### Behavior
+- Uses the existing shadcn `Avatar` component (`src/components/ui/avatar.tsx`).
+- Shows the uploaded photo (`AvatarImage`) or a fallback with the user's first initial, or a generic icon if no name.
+- Clicking the avatar opens a hidden `<input type="file" accept="image/*">`.
+- Selected file is read with `FileReader` → converted to a downscaled JPEG data URL (max 256×256, ~80% quality, via an offscreen `<canvas>`) to keep `localStorage` under the 5MB cap. Stored at `profile.photo`.
+- A small camera/edit icon overlays the avatar on hover to hint it's clickable.
+- When collapsed, only the avatar shows (same size grid as before).
+- Below the avatar: shows the user's name (when not collapsed), or "Welcome" if anonymous.
+- A small "Edit name" affordance (pencil icon next to name) opens a tiny inline rename popover that re-uses the WelcomeModal in "edit" mode.
 
-### Styling details
+### Why avatar-in-sidebar vs an upload page
+Matches the user's request ("in sidebar remove the music logo and add a option to user to upload there photo") and keeps the action one click away forever, not just at signup.
 
-- Backdrop: `bg-background/95 backdrop-blur-2xl` with an overlaid soft radial gradient using the existing `--primary` accent (matches the dynamic theme that adapts to album art).
-- Album art container: `aspect-square`, max `min(60vh, 480px)`, `rounded-3xl`, `shadow-[0_30px_80px_-20px_oklch(var(--primary-l)_var(--primary-c)_var(--primary-h)_/_0.5)]` for a glow tied to the accent.
-- Lyrics column: same typography as `LyricsView` (`font-display`, same scale/blur/color rules) so behavior is consistent.
-- All animation transforms use GPU-friendly `transform` + `opacity` only.
+### Files
+- **Edit** `src/components/Sidebar.tsx` — swap the gradient `Music2` tile for an `<Avatar>` + hidden file input + image-resize helper.
+- **Edit** `src/components/WelcomeModal.tsx` — accept an optional `mode: "first-visit" | "edit-name"` so the pencil-icon flow re-uses the same modal.
 
-### Files touched
+---
 
-- **New** `src/components/FullScreenLyrics.tsx`
-- **New** `src/hooks/use-lyrics.ts`
-- **Edit** `src/components/LyricsView.tsx` (use the new hook; markup unchanged)
-- **Edit** `src/components/Sidebar.tsx` (add Full-screen nav item + prop)
-- **Edit** `src/routes/index.tsx` (own `fullscreen` state, render overlay)
+## 4. Personalized Greetings (different every visit)
 
-No new dependencies. No backend changes. Existing lyrics cache continues to serve both views instantly.
+Show a warm greeting using the user's name on the Library page header, and rotate it every time the site is launched.
+
+### Greeting pool
+A curated array of ~12 greetings that mix time-of-day awareness and tone variety. Examples:
+- "Good morning, {name} ☀️"
+- "Welcome back, {name}"
+- "Hey {name}, ready to vibe?"
+- "What's on tonight, {name}?"
+- "Glad you're here, {name}"
+- "Let's find your sound, {name}"
+- "Hello again, {name} 🎧"
+- "The stage is yours, {name}"
+- "Tune in, {name}"
+- "Press play, {name}"
+- "Good evening, {name} 🌙"
+- "Easy listening ahead, {name}"
+
+### Selection logic
+- On every full page load (i.e., once per `App` mount), pick a greeting that is **different from `lastGreetingIndex`** stored in the profile.
+- Time-aware filtering: greetings tagged "morning"/"evening" are only eligible during the matching hour ranges (`<12`, `12–17`, `>=18`); generic ones are always eligible.
+- Update `lastGreetingIndex` in localStorage so the next launch avoids the same one.
+- If the user is anonymous (skipped the welcome modal), `{name}` is replaced with `there` ("Welcome back, there" → trimmed to "Welcome back").
+
+### Where it shows
+- **`LibraryView` header**: Replace the small "Your collection" eyebrow with the personalized greeting in primary accent color, and keep the "Library" h1 below it. The greeting fades in once on mount with `animate-fade-in`.
+
+### Files
+- **New** `src/lib/greetings.ts` — exports `getGreeting(name: string | null): string` with the pool + time/rotation logic.
+- **Edit** `src/components/LibraryView.tsx` — render the greeting via `useProfile()` + `getGreeting()`.
+
+---
+
+## Summary of files touched
+
+**New**
+- `src/components/WelcomeModal.tsx`
+- `src/lib/user-profile.ts`
+- `src/lib/greetings.ts`
+
+**Edited**
+- `src/components/FullScreenLyrics.tsx` (browser fullscreen API)
+- `src/components/Sidebar.tsx` (avatar replaces logo, photo upload)
+- `src/components/LibraryView.tsx` (greeting in header)
+- `src/routes/index.tsx` (mount WelcomeModal)
+
+**Storage**
+- One `localStorage` key: `resonance.user` → `{ name, photo (data URL), createdAt, lastGreetingIndex }`.
+- All client-side; no backend or DB needed.
+
+**No new dependencies.** Re-uses existing shadcn `Avatar`, `Input`, `Button`, existing animation keyframes (`fade-in`, `scale-in`), and the existing portal pattern from `FullScreenLyrics`.
 
