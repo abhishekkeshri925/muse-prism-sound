@@ -1,6 +1,48 @@
-import { Library, Maximize2, Mic2, Music2, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { useRef, useState } from "react";
+import {
+  Camera,
+  Library,
+  Maximize2,
+  Mic2,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Pencil,
+  X,
+} from "lucide-react";
 import { usePlayer } from "@/lib/player-context";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useProfile, setProfile } from "@/lib/user-profile";
+import { WelcomeModal } from "@/components/WelcomeModal";
 import { cn } from "@/lib/utils";
+
+async function fileToResizedDataURL(
+  file: File,
+  maxSize = 256,
+  quality = 0.8,
+): Promise<string> {
+  const dataUrl: string = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const i = new Image();
+    i.onload = () => resolve(i);
+    i.onerror = () => reject(new Error("Could not load image"));
+    i.src = dataUrl;
+  });
+  const ratio = Math.min(1, maxSize / Math.max(img.width, img.height));
+  const w = Math.round(img.width * ratio);
+  const h = Math.round(img.height * ratio);
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return dataUrl;
+  ctx.drawImage(img, 0, 0, w, h);
+  return canvas.toDataURL("image/jpeg", quality);
+}
 
 type SidebarProps = {
   collapsed: boolean;
@@ -18,6 +60,28 @@ export function Sidebar({
   onOpenFullscreen,
 }: SidebarProps) {
   const { view, setView, songs, currentSong } = usePlayer();
+  const profile = useProfile();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [editingName, setEditingName] = useState(false);
+
+  const displayName = profile?.name?.trim() || null;
+  const initial = displayName ? displayName.charAt(0).toUpperCase() : null;
+
+  const onAvatarClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const onPhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const resized = await fileToResizedDataURL(file);
+      setProfile({ photo: resized });
+    } catch {
+      /* ignore */
+    }
+  };
 
   const items = [
     { id: "library" as const, icon: Library, label: "Library", count: songs.length },
@@ -64,22 +128,60 @@ export function Sidebar({
             collapsed && "sm:justify-center sm:px-2",
           )}
         >
-          <div
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-            style={{
-              background:
-                "linear-gradient(135deg, var(--primary), oklch(var(--accent-l) var(--accent-c) calc(var(--accent-h) + 40)))",
-            }}
+          <button
+            type="button"
+            onClick={onAvatarClick}
+            className="group relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl outline-none ring-offset-background transition focus-visible:ring-2 focus-visible:ring-primary"
+            aria-label="Change profile photo"
+            title="Change profile photo"
           >
-            <Music2 className="h-5 w-5 text-primary-foreground" />
-          </div>
+            <Avatar className="h-10 w-10 rounded-xl">
+              {profile?.photo ? (
+                <AvatarImage
+                  src={profile.photo}
+                  alt={displayName ?? "Profile"}
+                  className="rounded-xl object-cover"
+                />
+              ) : null}
+              <AvatarFallback
+                className="rounded-xl text-sm font-semibold text-primary-foreground"
+                style={{
+                  background:
+                    "linear-gradient(135deg, var(--primary), oklch(var(--accent-l) var(--accent-c) calc(var(--accent-h) + 40)))",
+                }}
+              >
+                {initial ?? <Camera className="h-5 w-5" />}
+              </AvatarFallback>
+            </Avatar>
+            <span className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl bg-black/55 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100">
+              <Camera className="h-4 w-4 text-white" />
+            </span>
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={onPhotoChange}
+          />
           {!collapsed && (
             <div className="min-w-0 flex-1">
-              <div className="truncate font-display text-base font-bold tracking-tight">
-                Resonance
+              <div className="flex items-center gap-1.5">
+                <div className="truncate font-display text-base font-bold tracking-tight">
+                  {displayName ?? "Welcome"}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditingName(true)}
+                  className="shrink-0 rounded-md p-1 text-muted-foreground/70 transition hover:bg-white/5 hover:text-foreground"
+                  title="Edit name"
+                  aria-label="Edit name"
+                >
+                  <Pencil className="h-3 w-3" />
+                </button>
               </div>
               <div className="truncate text-[10px] uppercase tracking-widest text-muted-foreground">
-                Your library
+                Resonance
               </div>
             </div>
           )}
@@ -201,6 +303,12 @@ export function Sidebar({
           </button>
         </div>
       </aside>
+
+      <WelcomeModal
+        open={editingName}
+        mode="edit-name"
+        onClose={() => setEditingName(false)}
+      />
     </>
   );
 }
