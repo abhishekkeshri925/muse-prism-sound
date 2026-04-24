@@ -1,7 +1,9 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { Loader2, Music, RefreshCw } from "lucide-react";
 import { usePlayer } from "@/lib/player-context";
 import { fetchLibrary } from "@/lib/music.functions";
+import { useProfile } from "@/lib/user-profile";
+import { getGreeting } from "@/lib/greetings";
 
 export function LibraryView() {
   const {
@@ -16,6 +18,13 @@ export function LibraryView() {
     currentSong,
     coverUrl,
   } = usePlayer();
+  const profile = useProfile();
+  // Compute the greeting once per mount; rotates on every page launch.
+  const greeting = useMemo(
+    () => getGreeting(profile?.name ?? null, profile?.lastGreetingIndex ?? -1),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
 
   const load = async () => {
     setLoadingLibrary(true);
@@ -47,8 +56,8 @@ export function LibraryView() {
     <div className="flex h-full flex-col">
       <header className="flex flex-wrap items-end justify-between gap-4 px-4 pb-4 pt-6 sm:px-6 md:px-10 md:pb-6 md:pt-10">
         <div className="min-w-0">
-          <div className="text-[10px] font-semibold uppercase tracking-widest text-primary sm:text-xs">
-            Your collection
+          <div className="animate-fade-in truncate text-xs font-semibold uppercase tracking-widest text-primary sm:text-sm">
+            {greeting}
           </div>
           <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
             Library
