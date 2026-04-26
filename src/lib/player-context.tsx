@@ -61,6 +61,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const songsRef = useRef(songs);
   const currentSongRef = useRef(currentSong);
+  const queueSourceRef = useRef<"library" | "playlist">("library");
   // Active queue: playlist songs when playing a playlist, full library otherwise.
   const queueRef = useRef<Song[]>(songs);
   useEffect(() => {
@@ -73,7 +74,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     currentSongRef.current = currentSong;
   }, [currentSong]);
-  const queueSourceRef = useRef<"library" | "playlist">("library");
 
   // Sync volume to element
   useEffect(() => {
