@@ -1,8 +1,9 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { SUBSONIC_CONFIG, type Song, type SubsonicConfig } from "./subsonic-config";
+import { getPlaylist } from "./playlists";
 
-type View = "library" | "lyrics";
+type View = "library" | "lyrics" | "playlist";
 
 type PlayerCtx = {
   config: SubsonicConfig;
@@ -22,8 +23,11 @@ type PlayerCtx = {
 
   view: View;
   setView: (v: View) => void;
+  currentPlaylistId: string | null;
+  setCurrentPlaylistId: (id: string | null) => void;
 
   playSong: (s: Song) => void;
+  playPlaylist: (playlistId: string, startSongId?: string) => void;
   togglePlay: () => void;
   next: () => void;
   prev: () => void;
@@ -52,16 +56,24 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [duration, setDuration] = useState(0);
   const [volume, setVolumeState] = useState(0.8);
   const [view, setView] = useState<View>("library");
+  const [currentPlaylistId, setCurrentPlaylistId] = useState<string | null>(null);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const songsRef = useRef(songs);
   const currentSongRef = useRef(currentSong);
+  // Active queue: playlist songs when playing a playlist, full library otherwise.
+  const queueRef = useRef<Song[]>(songs);
   useEffect(() => {
     songsRef.current = songs;
+    // If no playlist is the active queue, mirror library into the queue.
+    if (queueSourceRef.current === "library") {
+      queueRef.current = songs;
+    }
   }, [songs]);
   useEffect(() => {
     currentSongRef.current = currentSong;
   }, [currentSong]);
+  const queueSourceRef = useRef<"library" | "playlist">("library");
 
   // Sync volume to element
   useEffect(() => {
@@ -101,7 +113,28 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   };
 
   const playSong = (song: Song) => {
+    queueSourceRef.current = "library";
+    queueRef.current = songsRef.current;
     setCurrentSong(song);
+    setIsPlaying(true);
+    setCurrentTime(0);
+    setDuration(0);
+  };
+
+  const playPlaylist = (playlistId: string, startSongId?: string) => {
+    const pl = getPlaylist(playlistId);
+    if (!pl) return;
+    const byId = new Map(songsRef.current.map((s) => [s.id, s]));
+    const resolved = pl.songIds
+      .map((id) => byId.get(id))
+      .filter((s): s is Song => Boolean(s));
+    if (resolved.length === 0) return;
+    queueSourceRef.current = "playlist";
+    queueRef.current = resolved;
+    setCurrentPlaylistId(playlistId);
+    const start =
+      (startSongId && resolved.find((s) => s.id === startSongId)) || resolved[0];
+    setCurrentSong(start);
     setIsPlaying(true);
     setCurrentTime(0);
     setDuration(0);
@@ -113,7 +146,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   };
 
   const next = () => {
-    const list = songsRef.current;
+    const list = queueRef.current.length ? queueRef.current : songsRef.current;
     const cs = currentSongRef.current;
     if (!cs || list.length === 0) return;
     const idx = list.findIndex((s) => s.id === cs.id);
@@ -125,7 +158,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   };
 
   const prev = () => {
-    const list = songsRef.current;
+    const list = queueRef.current.length ? queueRef.current : songsRef.current;
     const cs = currentSongRef.current;
     if (!cs || list.length === 0) return;
     if (audioRef.current && audioRef.current.currentTime > 3) {
@@ -175,7 +208,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       volume,
       view,
       setView,
+      currentPlaylistId,
+      setCurrentPlaylistId,
       playSong,
+      playPlaylist,
       togglePlay,
       next,
       prev,
@@ -200,6 +236,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       duration,
       volume,
       view,
+      currentPlaylistId,
     ],
   );
 
