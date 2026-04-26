@@ -1,9 +1,10 @@
 import { useEffect, useMemo } from "react";
-import { Loader2, Music, RefreshCw } from "lucide-react";
+import { Loader2, MoreHorizontal, Music, RefreshCw } from "lucide-react";
 import { usePlayer } from "@/lib/player-context";
 import { fetchLibrary } from "@/lib/music.functions";
 import { useProfile } from "@/lib/user-profile";
 import { getGreeting } from "@/lib/greetings";
+import { AddToPlaylistMenu } from "@/components/AddToPlaylistMenu";
 
 export function LibraryView() {
   const {
@@ -93,12 +94,14 @@ export function LibraryView() {
               const active = currentSong?.id === song.id;
               const cover = coverUrl(song.coverArt ?? song.id, 400);
               return (
-                <button
+                <div
                   key={song.id}
-                  onClick={() => playSong(song)}
-                  className="group flex flex-col text-left transition-transform hover:-translate-y-1"
+                  className="group relative flex flex-col text-left transition-transform hover:-translate-y-1"
                 >
-                  <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-surface-elevated shadow-[0_10px_30px_-10px_rgba(0,0,0,0.6)]">
+                  <button
+                    onClick={() => playSong(song)}
+                    className="relative aspect-square w-full overflow-hidden rounded-2xl bg-surface-elevated text-left shadow-[0_10px_30px_-10px_rgba(0,0,0,0.6)]"
+                  >
                     {cover ? (
                       <img
                         src={cover}
@@ -124,10 +127,28 @@ export function LibraryView() {
                         </div>
                       </div>
                     )}
-                  </div>
-                  <div className="mt-3 truncate text-sm font-semibold">{song.title}</div>
+                  </button>
+                  <button
+                    onClick={() => playSong(song)}
+                    className="mt-3 truncate text-left text-sm font-semibold"
+                  >
+                    {song.title}
+                  </button>
                   <div className="truncate text-xs text-muted-foreground">{song.artist}</div>
-                </button>
+                  <div className="absolute right-2 top-2 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
+                    <AddToPlaylistMenu
+                      songId={song.id}
+                      trigger={
+                        <button
+                          aria-label="Song options"
+                          className="flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur transition hover:bg-black/80"
+                        >
+                          <MoreHorizontal className="h-4 w-4" />
+                        </button>
+                      }
+                    />
+                  </div>
+                </div>
               );
             })}
           </div>
