@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Menu, Music2 } from "lucide-react";
 import { PlayerProvider, usePlayer } from "@/lib/player-context";
@@ -6,10 +6,19 @@ import { useDynamicAccent } from "@/lib/use-dynamic-accent";
 import { Sidebar } from "@/components/Sidebar";
 import { LibraryView } from "@/components/LibraryView";
 import { LyricsView } from "@/components/LyricsView";
+import { PlaylistView } from "@/components/PlaylistView";
 import { PlayerDock } from "@/components/PlayerDock";
 import { FullScreenLyrics } from "@/components/FullScreenLyrics";
 import { WelcomeModal } from "@/components/WelcomeModal";
+import { AuthModal } from "@/components/AuthModal";
+import { AuthProvider, useAuth } from "@/lib/auth-context";
 import { hasProfile } from "@/lib/user-profile";
+import {
+  hasGuestPlaylists,
+  importGuestPlaylists,
+  setActivePlaylistOwner,
+} from "@/lib/playlists";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -29,24 +38,58 @@ export const Route = createFileRoute("/")({
     ],
   }),
   component: () => (
-    <PlayerProvider>
-      <App />
-    </PlayerProvider>
+    <AuthProvider>
+      <PlayerProvider>
+        <App />
+      </PlayerProvider>
+    </AuthProvider>
   ),
 });
 
 function App() {
   const { view, currentSong, coverUrl } = usePlayer();
+  const { user } = useAuth();
   useDynamicAccent(currentSong ? coverUrl(currentSong.coverArt ?? currentSong.id, 200) : null);
 
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [welcomeOpen, setWelcomeOpen] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [authTab, setAuthTab] = useState<"signin" | "signup">("signin");
+  const lastUidRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!hasProfile()) setWelcomeOpen(true);
   }, []);
+
+  // Keep playlist storage namespace in sync with auth state, and offer to import
+  // any guest-created playlists the first time someone signs in.
+  useEffect(() => {
+    const uid = user?.uid ?? null;
+    setActivePlaylistOwner(uid);
+    if (uid && lastUidRef.current !== uid && hasGuestPlaylists()) {
+      const id = toast("Import your guest playlists?", {
+        description: "Move playlists you created before signing in into your account.",
+        duration: 10000,
+        action: {
+          label: "Import",
+          onClick: () => {
+            const n = importGuestPlaylists(uid);
+            toast.success(`Imported ${n} playlist${n === 1 ? "" : "s"}.`);
+          },
+        },
+      });
+      // Suppress duplicate toasts within the same session
+      void id;
+    }
+    lastUidRef.current = uid;
+  }, [user]);
+
+  const openAuth = (tab: "signin" | "signup" = "signin") => {
+    setAuthTab(tab);
+    setAuthOpen(true);
+  };
 
   return (
     <div className="ambient-bg flex h-[100dvh] w-screen overflow-hidden bg-background text-foreground">
@@ -56,6 +99,7 @@ function App() {
         mobileOpen={mobileOpen}
         onMobileClose={() => setMobileOpen(false)}
         onOpenFullscreen={() => setFullscreen(true)}
+        onOpenAuth={openAuth}
       />
 
       <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
@@ -77,6 +121,7 @@ function App() {
         <div className="min-h-0 flex-1 overflow-hidden">
           {view === "library" && <LibraryView />}
           {view === "lyrics" && <LyricsView />}
+          {view === "playlist" && <PlaylistView />}
         </div>
       </main>
 
@@ -89,6 +134,8 @@ function App() {
         mode="first-visit"
         onClose={() => setWelcomeOpen(false)}
       />
+
+      <AuthModal open={authOpen} initialTab={authTab} onClose={() => setAuthOpen(false)} />
     </div>
   );
 }
