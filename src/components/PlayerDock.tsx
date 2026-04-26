@@ -1,6 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import { Pause, Play, SkipBack, SkipForward, Volume1, Volume2, VolumeX } from "lucide-react";
+import {
+  MoreHorizontal,
+  Pause,
+  Play,
+  SkipBack,
+  SkipForward,
+  Volume1,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 import { usePlayer } from "@/lib/player-context";
+import { AddToPlaylistMenu } from "@/components/AddToPlaylistMenu";
 
 function fmt(t: number) {
   if (!isFinite(t) || isNaN(t)) return "0:00";
@@ -210,6 +220,17 @@ export function PlayerDock() {
             onChange={(e) => setVolume(parseFloat(e.target.value))}
             className="player-slider flex-1"
             style={{ ["--progress" as string]: `${volume * 100}%` }}
+          />
+          <AddToPlaylistMenu
+            songId={currentSong.id}
+            trigger={
+              <button
+                aria-label="More options"
+                className="rounded-md p-1.5 text-muted-foreground transition hover:bg-white/10 hover:text-foreground"
+              >
+                <MoreHorizontal className="h-4 w-4" />
+              </button>
+            }
           />
         </div>
 
