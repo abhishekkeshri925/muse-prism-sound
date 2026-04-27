@@ -113,6 +113,8 @@ export function FullScreenLyrics({ open, onClose }: Props) {
   const [controlsVisible, setControlsVisible] = useState(false);
   const [hoverPct, setHoverPct] = useState<number | null>(null);
   const [draggingPct, setDraggingPct] = useState<number | null>(null);
+  const [forceRotate, setForceRotate] = useState(false);
+  const [vp, setVp] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
   const seekBarRef = useRef<HTMLDivElement | null>(null);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -120,6 +122,27 @@ export function FullScreenLyrics({ open, onClose }: Props) {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Track viewport + decide if we need to CSS-rotate to force horizontal
+  // layout on mobile devices where orientation.lock() isn't honored.
+  useEffect(() => {
+    if (!open) return;
+    const update = () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      setVp({ w, h });
+      const isPortrait = h > w;
+      const isMobile = Math.min(w, h) < 640;
+      setForceRotate(isPortrait && isMobile);
+    };
+    update();
+    window.addEventListener("resize", update);
+    window.addEventListener("orientationchange", update);
+    return () => {
+      window.removeEventListener("resize", update);
+      window.removeEventListener("orientationchange", update);
+    };
+  }, [open]);
 
   // Drive enter/exit choreography
   useEffect(() => {
@@ -292,13 +315,31 @@ export function FullScreenLyrics({ open, onClose }: Props) {
       <button
         onClick={handleClose}
         aria-label="Close full screen"
-        className="absolute right-4 top-4 z-20 rounded-full border border-border/60 bg-surface/60 p-2 text-muted-foreground backdrop-blur-md transition hover:bg-surface hover:text-foreground sm:right-6 sm:top-6"
+        className="absolute right-4 top-4 z-[60] rounded-full border border-border/60 bg-surface/60 p-2 text-muted-foreground backdrop-blur-md transition hover:bg-surface hover:text-foreground sm:right-6 sm:top-6"
       >
         <X className="h-5 w-5" />
       </button>
 
-      {/* Content layout */}
-      <div className="relative z-10 mx-auto flex h-full min-h-0 w-full max-w-[1400px] flex-col items-center gap-6 overflow-hidden px-4 pb-32 pt-16 sm:px-8 sm:pt-20 md:flex-row md:items-stretch md:justify-center md:gap-12 md:pb-40">
+      {/* Content layout — when forceRotate, rotate the inner container 90deg
+          so the user holds the phone in portrait but sees a horizontal layout. */}
+      <div
+        className="absolute left-1/2 top-1/2 z-10 flex min-h-0 items-stretch justify-center overflow-hidden"
+        style={
+          forceRotate
+            ? {
+                width: `${vp.h}px`,
+                height: `${vp.w}px`,
+                transform: "translate(-50%, -50%) rotate(90deg)",
+                transformOrigin: "center center",
+              }
+            : {
+                width: "100%",
+                height: "100%",
+                transform: "translate(-50%, -50%)",
+              }
+        }
+      >
+      <div className="relative mx-auto flex h-full min-h-0 w-full max-w-[1400px] flex-row items-stretch justify-center gap-4 overflow-hidden px-4 pb-24 pt-12 sm:gap-12 sm:px-8 sm:pb-40 sm:pt-20">
         {/* Album art */}
         <div
           className={cn(
@@ -430,16 +471,30 @@ export function FullScreenLyrics({ open, onClose }: Props) {
           </div>
         </div>
       </div>
+      </div>
 
       {/* YouTube-style hover controls bar */}
       <div
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-30 px-4 pb-6 sm:px-8 sm:pb-8"
+        className="pointer-events-none absolute z-30 px-4 pb-4 sm:px-8 sm:pb-8"
         style={{
           opacity: controlsVisible && stage === "ready" ? 1 : 0,
-          transform:
-            controlsVisible && stage === "ready"
-              ? "translateY(0)"
-              : "translateY(12px)",
+          ...(forceRotate
+            ? {
+                left: "50%",
+                top: "50%",
+                width: `${vp.h}px`,
+                transform: `translate(-50%, calc(-50% + ${vp.w / 2 - 80}px)) rotate(90deg)`,
+                transformOrigin: "center center",
+              }
+            : {
+                left: 0,
+                right: 0,
+                bottom: 0,
+                transform:
+                  controlsVisible && stage === "ready"
+                    ? "translateY(0)"
+                    : "translateY(12px)",
+              }),
           transition: `opacity 320ms ease-out, transform 420ms ${easeExpo}`,
         }}
       >
