@@ -3,6 +3,9 @@ import {
   MoreHorizontal,
   Pause,
   Play,
+  Repeat,
+  Repeat1,
+  Shuffle,
   SkipBack,
   SkipForward,
   Volume1,
@@ -37,6 +40,10 @@ export function PlayerDock() {
     onAudioEnded,
     coverUrl,
     streamUrl,
+    shuffle,
+    toggleShuffle,
+    repeat,
+    cycleRepeat,
   } = usePlayer();
 
   const [localTime, setLocalTime] = useState(currentTime);
@@ -131,6 +138,14 @@ export function PlayerDock() {
         <div className="flex flex-1 flex-col items-center gap-1.5">
           <div className="hidden items-center gap-5 sm:flex">
             <button
+              onClick={toggleShuffle}
+              aria-label="Shuffle"
+              aria-pressed={shuffle}
+              className={`transition hover:text-foreground ${shuffle ? "text-primary" : "text-foreground/60"}`}
+            >
+              <Shuffle className="h-4 w-4" />
+            </button>
+            <button
               onClick={prev}
               aria-label="Previous"
               className="text-foreground/70 transition hover:text-foreground"
@@ -154,6 +169,17 @@ export function PlayerDock() {
               className="text-foreground/70 transition hover:text-foreground"
             >
               <SkipForward className="h-5 w-5 fill-current" />
+            </button>
+            <button
+              onClick={cycleRepeat}
+              aria-label={`Repeat: ${repeat}`}
+              className={`transition hover:text-foreground ${repeat !== "off" ? "text-primary" : "text-foreground/60"}`}
+            >
+              {repeat === "one" ? (
+                <Repeat1 className="h-4 w-4" />
+              ) : (
+                <Repeat className="h-4 w-4" />
+              )}
             </button>
           </div>
 
@@ -191,11 +217,30 @@ export function PlayerDock() {
           <div className="flex w-full items-center justify-between text-[10px] tabular-nums text-muted-foreground sm:hidden">
             <span>{fmt(localTime)}</span>
             <div className="flex items-center gap-6">
+              <button
+                onClick={toggleShuffle}
+                aria-label="Shuffle"
+                aria-pressed={shuffle}
+                className={shuffle ? "text-primary" : "text-foreground/70"}
+              >
+                <Shuffle className="h-4 w-4" />
+              </button>
               <button onClick={prev} aria-label="Previous">
                 <SkipBack className="h-4 w-4 fill-current text-foreground/80" />
               </button>
               <button onClick={next} aria-label="Next">
                 <SkipForward className="h-4 w-4 fill-current text-foreground/80" />
+              </button>
+              <button
+                onClick={cycleRepeat}
+                aria-label={`Repeat: ${repeat}`}
+                className={repeat !== "off" ? "text-primary" : "text-foreground/70"}
+              >
+                {repeat === "one" ? (
+                  <Repeat1 className="h-4 w-4" />
+                ) : (
+                  <Repeat className="h-4 w-4" />
+                )}
               </button>
             </div>
             <span>{fmt(duration)}</span>
