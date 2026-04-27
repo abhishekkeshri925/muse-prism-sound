@@ -1,6 +1,7 @@
-import { useEffect, useMemo } from "react";
-import { Loader2, MoreHorizontal, Music, RefreshCw } from "lucide-react";
+import { useEffect, useMemo, useState, useRef } from "react";
+import { ArrowDown, ArrowUp, ChevronDown, Loader2, MoreHorizontal, Music, RefreshCw } from "lucide-react";
 import { usePlayer } from "@/lib/player-context";
+import type { SortKey } from "@/lib/player-context";
 import { fetchLibrary } from "@/lib/music.functions";
 import { useProfile } from "@/lib/user-profile";
 import { getGreeting } from "@/lib/greetings";
@@ -19,6 +20,18 @@ export function LibraryView() {
     currentSong,
     coverUrl,
   } = usePlayer();
+  const { sortKey, sortDir, setSort } = usePlayer();
+  const [sortOpen, setSortOpen] = useState(false);
+  const sortRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const onDoc = (e: MouseEvent) => {
+      if (sortRef.current && !sortRef.current.contains(e.target as Node)) {
+        setSortOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onDoc);
+    return () => document.removeEventListener("mousedown", onDoc);
+  }, []);
   const profile = useProfile();
   // Compute the greeting once per mount; rotates on every page launch.
   const greeting = useMemo(
@@ -26,6 +39,43 @@ export function LibraryView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
+
+  const sortedSongs = useMemo(() => {
+    const arr = [...songs];
+    if (sortKey === "added") {
+      return sortDir === "asc" ? arr : arr.reverse();
+    }
+    const cmp = (a: typeof arr[0], b: typeof arr[0]) => {
+      const get = (s: typeof a) => {
+        switch (sortKey) {
+          case "title": return (s.title ?? "").toLowerCase();
+          case "artist": return (s.artist ?? "").toLowerCase();
+          case "album": return (s.album ?? "").toLowerCase();
+          case "year": return s.year ?? 0;
+          case "duration": return s.duration ?? 0;
+          default: return "";
+        }
+      };
+      const va = get(a), vb = get(b);
+      if (va < vb) return -1;
+      if (va > vb) return 1;
+      return 0;
+    };
+    arr.sort(cmp);
+    if (sortDir === "desc") arr.reverse();
+    return arr;
+  }, [songs, sortKey, sortDir]);
+
+  const SORT_OPTIONS: { key: SortKey; label: string }[] = [
+    { key: "added", label: "Recently added" },
+    { key: "title", label: "Title" },
+    { key: "artist", label: "Artist" },
+    { key: "album", label: "Album" },
+    { key: "year", label: "Year" },
+    { key: "duration", label: "Duration" },
+  ];
+  const currentSortLabel =
+    SORT_OPTIONS.find((o) => o.key === sortKey)?.label ?? "Sort";
 
   const load = async () => {
     setLoadingLibrary(true);
@@ -67,14 +117,62 @@ export function LibraryView() {
             {songs.length} {songs.length === 1 ? "song" : "songs"}
           </p>
         </div>
-        <button
-          onClick={load}
-          disabled={loadingLibrary}
-          className="flex shrink-0 items-center gap-2 rounded-full border border-border bg-white/5 px-3 py-1.5 text-xs font-medium hover:bg-white/10 disabled:opacity-50 sm:px-4 sm:py-2"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loadingLibrary ? "animate-spin" : ""}`} />
-          {loadingLibrary ? "Loading…" : "Refresh"}
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <div ref={sortRef} className="relative">
+            <button
+              onClick={() => setSortOpen((p) => !p)}
+              className="flex items-center gap-2 rounded-full border border-border bg-white/5 px-3 py-1.5 text-xs font-medium hover:bg-white/10 sm:px-4 sm:py-2"
+              aria-haspopup="menu"
+              aria-expanded={sortOpen}
+            >
+              <span className="text-muted-foreground">Sort:</span>
+              <span>{currentSortLabel}</span>
+              {sortDir === "asc" ? (
+                <ArrowUp className="h-3.5 w-3.5" />
+              ) : (
+                <ArrowDown className="h-3.5 w-3.5" />
+              )}
+              <ChevronDown className="h-3.5 w-3.5 opacity-60" />
+            </button>
+            {sortOpen && (
+              <div
+                role="menu"
+                className="absolute right-0 z-30 mt-2 w-52 overflow-hidden rounded-xl border border-border bg-popover/95 p-1 shadow-xl backdrop-blur-xl"
+              >
+                {SORT_OPTIONS.map((o) => {
+                  const active = o.key === sortKey;
+                  return (
+                    <button
+                      key={o.key}
+                      onClick={() => {
+                        setSort(o.key);
+                      }}
+                      className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs transition hover:bg-white/10 ${
+                        active ? "text-primary" : "text-foreground"
+                      }`}
+                    >
+                      <span>{o.label}</span>
+                      {active &&
+                        (sortDir === "asc" ? (
+                          <ArrowUp className="h-3.5 w-3.5" />
+                        ) : (
+                          <ArrowDown className="h-3.5 w-3.5" />
+                        ))}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+          <button
+            onClick={load}
+            disabled={loadingLibrary}
+            className="flex items-center gap-2 rounded-full border border-border bg-white/5 px-3 py-1.5 text-xs font-medium hover:bg-white/10 disabled:opacity-50 sm:px-4 sm:py-2"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loadingLibrary ? "animate-spin" : ""}`} />
+            {loadingLibrary ? "Loading…" : "Refresh"}
+          </button>
+        </div>
       </header>
 
       <div className="flex-1 overflow-y-auto scrollbar-thin px-4 pb-40 sm:px-6 md:px-10 md:pb-32">
@@ -90,7 +188,7 @@ export function LibraryView() {
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] sm:gap-4 md:grid-cols-[repeat(auto-fill,minmax(180px,1fr))] md:gap-6">
-            {songs.map((song) => {
+            {sortedSongs.map((song) => {
               const active = currentSong?.id === song.id;
               const cover = coverUrl(song.coverArt ?? song.id, 400);
               return (
