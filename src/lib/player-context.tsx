@@ -5,6 +5,16 @@ import { getPlaylist } from "./playlists";
 
 type View = "library" | "lyrics" | "playlist";
 
+export type SortKey =
+  | "title"
+  | "artist"
+  | "album"
+  | "year"
+  | "duration"
+  | "added";
+export type SortDir = "asc" | "desc";
+export type RepeatMode = "off" | "all" | "one";
+
 type PlayerCtx = {
   config: SubsonicConfig;
 
@@ -25,6 +35,14 @@ type PlayerCtx = {
   setView: (v: View) => void;
   currentPlaylistId: string | null;
   setCurrentPlaylistId: (id: string | null) => void;
+
+  sortKey: SortKey;
+  sortDir: SortDir;
+  setSort: (k: SortKey, d?: SortDir) => void;
+  shuffle: boolean;
+  toggleShuffle: () => void;
+  repeat: RepeatMode;
+  cycleRepeat: () => void;
 
   playSong: (s: Song) => void;
   playPlaylist: (playlistId: string, startSongId?: string) => void;
@@ -57,6 +75,28 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [volume, setVolumeState] = useState(0.8);
   const [view, setView] = useState<View>("library");
   const [currentPlaylistId, setCurrentPlaylistId] = useState<string | null>(null);
+  const [sortKey, setSortKey] = useState<SortKey>("added");
+  const [sortDir, setSortDir] = useState<SortDir>("asc");
+  const [shuffle, setShuffle] = useState(false);
+  const [repeat, setRepeat] = useState<RepeatMode>("off");
+  const shuffleRef = useRef(shuffle);
+  const repeatRef = useRef(repeat);
+  useEffect(() => {
+    shuffleRef.current = shuffle;
+  }, [shuffle]);
+  useEffect(() => {
+    repeatRef.current = repeat;
+  }, [repeat]);
+
+  const setSort = (k: SortKey, d?: SortDir) => {
+    setSortKey(k);
+    if (d) setSortDir(d);
+    else if (k === sortKey) setSortDir((p) => (p === "asc" ? "desc" : "asc"));
+    else setSortDir("asc");
+  };
+  const toggleShuffle = () => setShuffle((p) => !p);
+  const cycleRepeat = () =>
+    setRepeat((p) => (p === "off" ? "all" : p === "all" ? "one" : "off"));
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const songsRef = useRef(songs);
@@ -149,8 +189,15 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const list = queueRef.current.length ? queueRef.current : songsRef.current;
     const cs = currentSongRef.current;
     if (!cs || list.length === 0) return;
-    const idx = list.findIndex((s) => s.id === cs.id);
-    const nextSong = list[(idx + 1) % list.length];
+    let nextSong: Song;
+    if (shuffleRef.current && list.length > 1) {
+      let r = cs;
+      while (r.id === cs.id) r = list[Math.floor(Math.random() * list.length)];
+      nextSong = r;
+    } else {
+      const idx = list.findIndex((s) => s.id === cs.id);
+      nextSong = list[(idx + 1) % list.length];
+    }
     setCurrentSong(nextSong);
     setIsPlaying(true);
     setCurrentTime(0);
@@ -190,7 +237,23 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       setDuration(audioRef.current.duration);
     }
   };
-  const onAudioEnded = () => next();
+  const onAudioEnded = () => {
+    if (repeatRef.current === "one" && audioRef.current) {
+      audioRef.current.currentTime = 0;
+      audioRef.current.play().catch(() => setIsPlaying(false));
+      return;
+    }
+    const list = queueRef.current.length ? queueRef.current : songsRef.current;
+    const cs = currentSongRef.current;
+    if (cs && list.length > 0 && repeatRef.current === "off" && !shuffleRef.current) {
+      const idx = list.findIndex((s) => s.id === cs.id);
+      if (idx === list.length - 1) {
+        setIsPlaying(false);
+        return;
+      }
+    }
+    next();
+  };
 
   const value = useMemo<PlayerCtx>(
     () => ({
@@ -217,6 +280,13 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       prev,
       seek,
       setVolume,
+      sortKey,
+      sortDir,
+      setSort,
+      shuffle,
+      toggleShuffle,
+      repeat,
+      cycleRepeat,
       audioRef,
       onAudioTimeUpdate,
       onAudioDurationChange,
@@ -237,6 +307,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       volume,
       view,
       currentPlaylistId,
+      sortKey,
+      sortDir,
+      shuffle,
+      repeat,
     ],
   );
 
