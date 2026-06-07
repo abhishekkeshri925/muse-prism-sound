@@ -73,13 +73,7 @@ export function PlayerDock() {
   const VolIcon = volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
 
   return (
-    <div
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center px-2 pb-2 pt-12 sm:px-4 sm:pb-5 sm:pt-16"
-      style={{
-        background:
-          "linear-gradient(to top, oklch(0.08 0.01 270 / 0.85), oklch(0.08 0.01 270 / 0))",
-      }}
-    >
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center px-2 pb-2 pt-12 sm:px-4 sm:pb-5 sm:pt-16">
       <div
         className="pointer-events-auto flex w-full max-w-5xl flex-col gap-2 rounded-2xl border border-border bg-surface/90 px-3 py-2.5 backdrop-blur-2xl sm:flex-row sm:items-center sm:gap-4 sm:rounded-3xl sm:px-4 sm:py-3"
         style={{ boxShadow: "var(--shadow-dock)" }}
