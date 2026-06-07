@@ -6,6 +6,7 @@ import { Sidebar } from "@/components/Sidebar";
 import { LibraryView } from "@/components/LibraryView";
 import { LyricsView } from "@/components/LyricsView";
 import { PlaylistView } from "@/components/PlaylistView";
+import { DailySuggestions } from "@/components/DailySuggestions";
 import { PlayerDock } from "@/components/PlayerDock";
 import { FullScreenLyrics } from "@/components/FullScreenLyrics";
 import { WelcomeModal } from "@/components/WelcomeModal";
@@ -120,6 +121,7 @@ function App() {
           {view === "library" && <LibraryView />}
           {view === "lyrics" && <LyricsView />}
           {view === "playlist" && <PlaylistView />}
+          {view === "daily" && <DailySuggestions />}
         </div>
       </main>
 

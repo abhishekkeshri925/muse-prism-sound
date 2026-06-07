@@ -13,6 +13,7 @@ import {
   PanelLeftOpen,
   Pencil,
   Plus,
+  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
@@ -129,10 +130,11 @@ export function Sidebar({
 
   const items = [
     { id: "library" as const, icon: Library, label: "Library", count: songs.length },
+    { id: "daily" as const, icon: Sparkles, label: "Daily Mix" },
     { id: "lyrics" as const, icon: Mic2, label: "Lyrics" },
   ];
 
-  const handleNav = (id: "library" | "lyrics") => {
+  const handleNav = (id: "library" | "lyrics" | "daily") => {
     setView(id);
     setCurrentPlaylistId(null);
     onMobileClose();

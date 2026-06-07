@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { SUBSONIC_CONFIG, type Song, type SubsonicConfig } from "./subsonic-config";
 import { getPlaylist } from "./playlists";
 
-type View = "library" | "lyrics" | "playlist";
+type View = "library" | "lyrics" | "playlist" | "daily";
 
 export type SortKey =
   | "title"
