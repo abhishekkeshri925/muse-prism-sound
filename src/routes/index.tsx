@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Menu, Music2 } from "lucide-react";
 import { PlayerProvider, usePlayer } from "@/lib/player-context";
-import { useDynamicAccent } from "@/lib/use-dynamic-accent";
 import { Sidebar } from "@/components/Sidebar";
 import { LibraryView } from "@/components/LibraryView";
 import { LyricsView } from "@/components/LyricsView";
@@ -47,9 +46,8 @@ export const Route = createFileRoute("/")({
 });
 
 function App() {
-  const { view, currentSong, coverUrl } = usePlayer();
+  const { view } = usePlayer();
   const { user } = useAuth();
-  useDynamicAccent(currentSong ? coverUrl(currentSong.coverArt ?? currentSong.id, 200) : null);
 
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
