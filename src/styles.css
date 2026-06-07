@@ -39,57 +39,56 @@
 :root {
   --radius: 1rem;
 
-  /* Default dark theme — Spotify × Apple Music */
-  --background: oklch(0.13 0.01 270);
-  --foreground: oklch(0.98 0 0);
-  --surface: oklch(0.17 0.012 270);
-  --surface-elevated: oklch(0.21 0.014 270);
-  --card: oklch(0.17 0.012 270);
-  --card-foreground: oklch(0.98 0 0);
-  --popover: oklch(0.17 0.012 270);
-  --popover-foreground: oklch(0.98 0 0);
+  /* Fixed brand palette — Pumpkin #fe7f2d × Charcoal #233d4d */
+  --accent-h: 47;
+  --accent-c: 0.165;
+  --accent-l: 0.725;
 
-  /* Accent — overridden at runtime by album art (--accent-h, --accent-c, --accent-l) */
-  --accent-h: 350;
-  --accent-c: 0.18;
-  --accent-l: 0.65;
+  --background: oklch(0.24 0.028 230);          /* charcoal deep */
+  --foreground: oklch(0.97 0.012 80);           /* warm off-white */
+  --surface: oklch(0.30 0.032 230);             /* charcoal */
+  --surface-elevated: oklch(0.36 0.034 230);    /* charcoal elevated */
+  --card: oklch(0.30 0.032 230);
+  --card-foreground: oklch(0.97 0.012 80);
+  --popover: oklch(0.30 0.032 230);
+  --popover-foreground: oklch(0.97 0.012 80);
 
-  --primary: oklch(var(--accent-l) var(--accent-c) var(--accent-h));
-  --primary-foreground: oklch(0.12 0 0);
-  --secondary: oklch(0.25 0.015 270);
-  --secondary-foreground: oklch(0.98 0 0);
-  --muted: oklch(0.22 0.012 270);
-  --muted-foreground: oklch(0.65 0.01 270);
-  --accent: oklch(var(--accent-l) var(--accent-c) var(--accent-h));
-  --accent-foreground: oklch(0.12 0 0);
+  --primary: oklch(0.725 0.165 47);             /* pumpkin */
+  --primary-foreground: oklch(0.20 0.03 230);   /* charcoal text on pumpkin */
+  --secondary: oklch(0.36 0.034 230);
+  --secondary-foreground: oklch(0.97 0.012 80);
+  --muted: oklch(0.34 0.032 230);
+  --muted-foreground: oklch(0.78 0.02 75);      /* AA on charcoal */
+  --accent: oklch(0.725 0.165 47);
+  --accent-foreground: oklch(0.20 0.03 230);
   --destructive: oklch(0.62 0.24 27);
   --destructive-foreground: oklch(0.98 0 0);
-  --border: oklch(1 0 0 / 0.08);
-  --input: oklch(1 0 0 / 0.1);
-  --ring: oklch(var(--accent-l) var(--accent-c) var(--accent-h));
+  --border: oklch(1 0 0 / 0.10);
+  --input: oklch(1 0 0 / 0.12);
+  --ring: oklch(0.725 0.165 47);
 
   --font-display: "SF Pro Display", "Inter", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --font-sans: "SF Pro Text", "Inter", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
 
-  /* Dynamic gradient driven by accent */
+  /* Static ambient gradient — pumpkin glow over charcoal */
   --gradient-ambient: radial-gradient(
       ellipse 80% 60% at 20% 0%,
-      oklch(var(--accent-l) var(--accent-c) var(--accent-h) / 0.35) 0%,
+      oklch(0.725 0.165 47 / 0.22) 0%,
       transparent 60%
     ),
     radial-gradient(
       ellipse 60% 50% at 100% 100%,
-      oklch(var(--accent-l) var(--accent-c) calc(var(--accent-h) + 40) / 0.25) 0%,
+      oklch(0.725 0.165 60 / 0.18) 0%,
       transparent 60%
     );
 
   --gradient-now-playing: linear-gradient(
     180deg,
-    oklch(var(--accent-l) var(--accent-c) var(--accent-h) / 0.45) 0%,
-    oklch(0.13 0.01 270) 70%
+    oklch(0.725 0.165 47 / 0.35) 0%,
+    oklch(0.24 0.028 230) 70%
   );
 
-  --shadow-glow: 0 30px 80px -10px oklch(var(--accent-l) var(--accent-c) var(--accent-h) / 0.5);
+  --shadow-glow: 0 30px 80px -10px oklch(0.725 0.165 47 / 0.45);
   --shadow-card: 0 10px 30px -10px oklch(0 0 0 / 0.6);
   --shadow-dock: 0 20px 60px -10px oklch(0 0 0 / 0.7);
 
