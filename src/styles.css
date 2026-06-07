@@ -125,15 +125,12 @@
 @layer utilities {
   .ambient-bg {
     background-image: var(--gradient-ambient);
-    transition: background-image 1.2s ease;
   }
   .now-playing-bg {
     background-image: var(--gradient-now-playing);
-    transition: background-image 1.2s ease;
   }
   .accent-glow {
     box-shadow: var(--shadow-glow);
-    transition: box-shadow 0.8s ease;
   }
   .scrollbar-thin::-webkit-scrollbar {
     width: 8px;
