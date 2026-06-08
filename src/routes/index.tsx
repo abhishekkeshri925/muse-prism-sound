@@ -12,6 +12,7 @@ import { FullScreenLyrics } from "@/components/FullScreenLyrics";
 import { WelcomeModal } from "@/components/WelcomeModal";
 import { AuthModal } from "@/components/AuthModal";
 import { AuthProvider, useAuth } from "@/lib/auth-context";
+import { ThemeProvider } from "@/lib/theme-context";
 import { hasProfile } from "@/lib/user-profile";
 import {
   hasGuestPlaylists,
@@ -39,9 +40,11 @@ export const Route = createFileRoute("/")({
   }),
   component: () => (
     <AuthProvider>
-      <PlayerProvider>
-        <App />
-      </PlayerProvider>
+      <ThemeProvider>
+        <PlayerProvider>
+          <App />
+        </PlayerProvider>
+      </ThemeProvider>
     </AuthProvider>
   ),
 });

@@ -98,8 +98,53 @@
     box-shadow 0.6s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+/* Light theme — same palette, inverted surfaces. Applied via `.light` on <html>. */
+.light {
+  --background: #fbe9d0;                       /* cream */
+  --foreground: #1b3641;                       /* navy deep */
+  --surface: #f3dcb8;                          /* warm cream */
+  --surface-elevated: #fff5e0;
+  --card: #f3dcb8;
+  --card-foreground: #1b3641;
+  --popover: #fff5e0;
+  --popover-foreground: #1b3641;
+
+  --primary: #e64833;
+  --primary-foreground: #fbe9d0;
+  --secondary: #874f41;
+  --secondary-foreground: #fbe9d0;
+  --muted: #ecd6ad;
+  --muted-foreground: #4f6b75;                 /* readable on cream */
+  --accent: #244855;                           /* navy accent on light */
+  --accent-foreground: #fbe9d0;
+  --destructive: #e64833;
+  --destructive-foreground: #fbe9d0;
+  --border: oklch(0 0 0 / 0.12);
+  --input: oklch(0 0 0 / 0.14);
+  --ring: #e64833;
+
+  --gradient-ambient: radial-gradient(
+      ellipse 80% 60% at 20% 0%,
+      rgb(230 72 51 / 0.18) 0%,
+      transparent 60%
+    ),
+    radial-gradient(
+      ellipse 60% 50% at 100% 100%,
+      rgb(36 72 85 / 0.14) 0%,
+      transparent 60%
+    );
+  --gradient-now-playing: linear-gradient(
+    180deg,
+    rgb(230 72 51 / 0.25) 0%,
+    #fbe9d0 70%
+  );
+  --shadow-glow: 0 30px 80px -10px rgb(230 72 51 / 0.35);
+  --shadow-card: 0 10px 30px -10px rgb(36 72 85 / 0.25);
+  --shadow-dock: 0 20px 60px -10px rgb(36 72 85 / 0.30);
+}
+
 .dark {
-  /* same tokens — app is always dark */
+  /* dark is the default :root palette */
 }
 
 @layer base {

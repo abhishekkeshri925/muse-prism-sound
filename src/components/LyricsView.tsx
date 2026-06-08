@@ -3,7 +3,7 @@ import { usePlayer } from "@/lib/player-context";
 import { useLyrics, useLyricAutoScroll } from "@/hooks/use-lyrics";
 
 export function LyricsView() {
-  const { currentSong, currentTime } = usePlayer();
+  const { currentSong, currentTime, seek } = usePlayer();
   const { loading, error, plain, source, syncedLines, activeIdx } = useLyrics(
     currentSong,
     currentTime,
@@ -59,12 +59,21 @@ export function LyricsView() {
                   ref={(el) => {
                     lineRefs.current[i] = el;
                   }}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => seek(line.time)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      seek(line.time);
+                    }
+                  }}
                   style={{
                     filter: blur ? `blur(${blur}px)` : undefined,
                     transform: isActive ? "scale(1.04)" : "scale(1)",
                     transformOrigin: "left center",
                   }}
-                  className={`font-display text-xl leading-snug font-bold transition-all duration-700 ease-out sm:text-2xl md:text-3xl ${
+                  className={`cursor-pointer font-display text-xl leading-snug font-bold transition-all duration-700 ease-out hover:text-primary/90 focus:outline-none focus-visible:text-primary sm:text-2xl md:text-3xl ${
                     isActive
                       ? "text-primary"
                       : isPast

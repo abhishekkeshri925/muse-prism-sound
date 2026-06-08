@@ -8,16 +8,20 @@ import {
   Maximize2,
   Mic2,
   MoreHorizontal,
+  Monitor,
+  Moon,
   Music,
   PanelLeftClose,
   PanelLeftOpen,
   Pencil,
   Plus,
   Sparkles,
+  Sun,
   Trash2,
   X,
 } from "lucide-react";
 import { usePlayer } from "@/lib/player-context";
+import { useTheme } from "@/lib/theme-context";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useProfile, setProfile } from "@/lib/user-profile";
 import { WelcomeModal } from "@/components/WelcomeModal";
@@ -95,6 +99,7 @@ export function Sidebar({
   const profile = useProfile();
   const { user, signOutUser } = useAuth();
   const playlists = usePlaylists();
+  const { mode: themeMode, cycle: cycleTheme } = useTheme();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [editingName, setEditingName] = useState(false);
   const [creatingPlaylist, setCreatingPlaylist] = useState(false);
@@ -559,12 +564,30 @@ export function Sidebar({
           </div>
         )}
 
+        {/* Theme toggle (always visible) */}
+        <div className="border-t border-border/60 p-2">
+          <button
+            onClick={cycleTheme}
+            title={`Theme: ${themeMode} (click to change)`}
+            aria-label={`Theme: ${themeMode}`}
+            className={cn(
+              "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-white/5 hover:text-foreground",
+              collapsed && "sm:justify-center sm:px-0",
+            )}
+          >
+            {themeMode === "system" ? (
+              <Monitor className="h-4 w-4" />
+            ) : themeMode === "light" ? (
+              <Sun className="h-4 w-4" />
+            ) : (
+              <Moon className="h-4 w-4" />
+            )}
+            {!collapsed && <span className="capitalize">{themeMode}</span>}
+          </button>
+        </div>
+
         {/* Desktop collapse toggle */}
-        <div
-          className={cn(
-            "hidden border-t border-border/60 p-2 sm:block",
-          )}
-        >
+        <div className={cn("hidden border-t border-border/60 p-2 sm:block")}>
           <button
             onClick={onToggle}
             className={cn(

@@ -435,13 +435,22 @@ export function FullScreenLyrics({ open, onClose }: Props) {
                       ref={(el) => {
                         lineRefs.current[i] = el;
                       }}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => seek(line.time)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          seek(line.time);
+                        }
+                      }}
                       style={{
                         filter: blur ? `blur(${blur}px)` : undefined,
                         transform: isActive ? "scale(1.04)" : "scale(1)",
                         transformOrigin: "left center",
                       }}
                       className={cn(
-                        "font-display text-xl font-bold leading-snug transition-all duration-700 ease-out sm:text-2xl md:text-3xl",
+                        "cursor-pointer font-display text-xl font-bold leading-snug transition-all duration-700 ease-out hover:text-primary/90 focus:outline-none focus-visible:text-primary sm:text-2xl md:text-3xl",
                         isActive
                           ? "text-primary"
                           : isPast
