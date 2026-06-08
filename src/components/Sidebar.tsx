@@ -564,19 +564,15 @@ export function Sidebar({
           </div>
         )}
 
-        {/* Desktop collapse toggle */}
-        <div
-          className={cn(
-            "hidden border-t border-border/60 p-2 sm:block",
-          )}
-        >
+        {/* Theme toggle (always visible) */}
+        <div className="border-t border-border/60 p-2">
           <button
             onClick={cycleTheme}
             title={`Theme: ${themeMode} (click to change)`}
             aria-label={`Theme: ${themeMode}`}
             className={cn(
-              "mb-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-white/5 hover:text-foreground",
-              collapsed && "justify-center px-0",
+              "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-white/5 hover:text-foreground",
+              collapsed && "sm:justify-center sm:px-0",
             )}
           >
             {themeMode === "system" ? (
@@ -586,10 +582,12 @@ export function Sidebar({
             ) : (
               <Moon className="h-4 w-4" />
             )}
-            {!collapsed && (
-              <span className="capitalize">{themeMode}</span>
-            )}
+            {!collapsed && <span className="capitalize">{themeMode}</span>}
           </button>
+        </div>
+
+        {/* Desktop collapse toggle */}
+        <div className={cn("hidden border-t border-border/60 p-2 sm:block")}>
           <button
             onClick={onToggle}
             className={cn(
