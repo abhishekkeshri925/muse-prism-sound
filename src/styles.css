@@ -39,56 +39,56 @@
 :root {
   --radius: 1rem;
 
-  /* Fixed brand palette — Pumpkin #fe7f2d × Charcoal #233d4d */
-  --accent-h: 47;
-  --accent-c: 0.165;
-  --accent-l: 0.725;
+  /* Fixed brand palette — Navy #244855 · Red #E64833 · Brown #874F41 · Sage #90AEAD · Cream #FBE9D0 */
+  --accent-h: 18;
+  --accent-c: 0.19;
+  --accent-l: 0.62;
 
-  --background: oklch(0.24 0.028 230);          /* charcoal deep */
-  --foreground: oklch(0.97 0.012 80);           /* warm off-white */
-  --surface: oklch(0.30 0.032 230);             /* charcoal */
-  --surface-elevated: oklch(0.36 0.034 230);    /* charcoal elevated */
-  --card: oklch(0.30 0.032 230);
-  --card-foreground: oklch(0.97 0.012 80);
-  --popover: oklch(0.30 0.032 230);
-  --popover-foreground: oklch(0.97 0.012 80);
+  --background: #1b3641;                       /* navy deep */
+  --foreground: #fbe9d0;                       /* cream */
+  --surface: #244855;                          /* navy */
+  --surface-elevated: #2e5868;                 /* navy elevated */
+  --card: #244855;
+  --card-foreground: #fbe9d0;
+  --popover: #2e5868;
+  --popover-foreground: #fbe9d0;
 
-  --primary: oklch(0.725 0.165 47);             /* pumpkin */
-  --primary-foreground: oklch(0.20 0.03 230);   /* charcoal text on pumpkin */
-  --secondary: oklch(0.36 0.034 230);
-  --secondary-foreground: oklch(0.97 0.012 80);
-  --muted: oklch(0.34 0.032 230);
-  --muted-foreground: oklch(0.78 0.02 75);      /* AA on charcoal */
-  --accent: oklch(0.725 0.165 47);
-  --accent-foreground: oklch(0.20 0.03 230);
-  --destructive: oklch(0.62 0.24 27);
-  --destructive-foreground: oklch(0.98 0 0);
+  --primary: #e64833;                          /* red-orange */
+  --primary-foreground: #fbe9d0;
+  --secondary: #874f41;                        /* brown */
+  --secondary-foreground: #fbe9d0;
+  --muted: #2e5868;
+  --muted-foreground: #90aead;                 /* sage — AA on navy */
+  --accent: #90aead;                           /* sage */
+  --accent-foreground: #1b3641;
+  --destructive: #e64833;
+  --destructive-foreground: #fbe9d0;
   --border: oklch(1 0 0 / 0.10);
   --input: oklch(1 0 0 / 0.12);
-  --ring: oklch(0.725 0.165 47);
+  --ring: #e64833;
 
   --font-display: "SF Pro Display", "Inter", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --font-sans: "SF Pro Text", "Inter", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
 
-  /* Static ambient gradient — pumpkin glow over charcoal */
+  /* Static ambient gradient — red glow + sage haze over navy */
   --gradient-ambient: radial-gradient(
       ellipse 80% 60% at 20% 0%,
-      oklch(0.725 0.165 47 / 0.22) 0%,
+      rgb(230 72 51 / 0.22) 0%,
       transparent 60%
     ),
     radial-gradient(
       ellipse 60% 50% at 100% 100%,
-      oklch(0.725 0.165 60 / 0.18) 0%,
+      rgb(144 174 173 / 0.18) 0%,
       transparent 60%
     );
 
   --gradient-now-playing: linear-gradient(
     180deg,
-    oklch(0.725 0.165 47 / 0.35) 0%,
-    oklch(0.24 0.028 230) 70%
+    rgb(230 72 51 / 0.35) 0%,
+    #1b3641 70%
   );
 
-  --shadow-glow: 0 30px 80px -10px oklch(0.725 0.165 47 / 0.45);
+  --shadow-glow: 0 30px 80px -10px rgb(230 72 51 / 0.45);
   --shadow-card: 0 10px 30px -10px oklch(0 0 0 / 0.6);
   --shadow-dock: 0 20px 60px -10px oklch(0 0 0 / 0.7);
 
