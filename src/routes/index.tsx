@@ -24,13 +24,13 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Resonance — Your music, beautifully played" },
+      { title: "BitTunes — Your music, beautifully played" },
       {
         name: "description",
         content:
-          "Resonance is a beautiful Spotify × Apple Music inspired player for your Subsonic / Navidrome library, with synced lyrics and a dynamic theme that adapts to album art.",
+          "BitTunes is a beautiful Spotify × Apple Music inspired player for your Subsonic / Navidrome library, with synced lyrics and a dynamic theme that adapts to album art.",
       },
-      { property: "og:title", content: "Resonance — Your music, beautifully played" },
+      { property: "og:title", content: "BitTunes — Your music, beautifully played" },
       {
         property: "og:description",
         content: "A beautiful self-hosted music player with dynamic themes and synced lyrics.",
@@ -116,7 +116,7 @@ function App() {
           </button>
           <div className="flex items-center gap-2">
             <Music2 className="h-4 w-4 text-primary" />
-            <span className="font-display text-sm font-bold tracking-tight">Resonance</span>
+            <span className="font-display text-sm font-bold tracking-tight">BitTunes</span>
           </div>
         </div>
 
