@@ -142,7 +142,7 @@ export function AuthModal({ open, initialTab = "signin", onClose }: Props) {
           </div>
           <div className="min-w-0">
             <div className="text-[10px] font-semibold uppercase tracking-widest text-primary">
-              Resonance
+              BitTunes
             </div>
             <h2 className="font-display text-2xl font-bold leading-tight tracking-tight sm:text-3xl">
               {tab === "signin" ? "Welcome back" : "Create your account"}
