@@ -565,7 +565,7 @@ export function Sidebar({
         )}
 
         {/* Theme toggle (always visible) */}
-        <div className="border-t border-border/60 p-2">
+        <div className="border-t border-border/60 p-2 pb-[calc(env(safe-area-inset-bottom)+8.5rem)] sm:pb-2">
           <button
             onClick={cycleTheme}
             title={`Theme: ${themeMode} (click to change)`}
