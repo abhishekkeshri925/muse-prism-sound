@@ -122,7 +122,7 @@ export function WelcomeModal({ open, mode = "first-visit", onClose }: Props) {
           </div>
           <div className="min-w-0">
             <div className="text-[10px] font-semibold uppercase tracking-widest text-primary">
-              {mode === "first-visit" ? "Welcome to Resonance" : "Update profile"}
+              {mode === "first-visit" ? "Welcome to BitTunes" : "Update profile"}
             </div>
             <h2 className="font-display text-2xl font-bold leading-tight tracking-tight sm:text-3xl">
               {mode === "first-visit" ? "What should we call you?" : "Edit your name"}
@@ -133,7 +133,7 @@ export function WelcomeModal({ open, mode = "first-visit", onClose }: Props) {
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
           {mode === "first-visit"
             ? "We'll use your name for personal greetings as you listen. It stays on this device — nothing leaves your browser."
-            : "Change how Resonance greets you. Saved locally on this device."}
+            : "Change how BitTunes greets you. Saved locally on this device."}
         </p>
 
         <div className="mt-5">
